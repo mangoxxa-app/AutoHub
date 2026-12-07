@@ -181,6 +181,138 @@ body.theme-light .bottom-nav a { color: var(--light-muted); }
 .profile-card { min-height: auto; cursor: default; }
 .profile-card:active { transform: none; }
 
+/* ───── Главная: автомобильный баннер, категории, подбор, популярные товары ───── */
+
+.hero--car {
+  min-height: 300px;
+  padding: 26px 20px 22px;
+  background:
+    linear-gradient(180deg, rgba(11, 11, 15, 0.15) 0%, rgba(11, 11, 15, 0.95) 85%),
+    radial-gradient(120% 80% at 80% 0%, #3a1c08 0%, #14141a 55%, #0b0b0f 100%);
+}
+.hero__glow {
+  position: absolute;
+  inset: auto -20% -30% auto;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 122, 26, 0.45), transparent 65%);
+  pointer-events: none;
+}
+.hero__kicker {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+}
+.hero--car h1 { font-size: 28px; line-height: 1.15; margin: 0 0 10px; max-width: 16ch; }
+.hero--car .btn { align-self: flex-start; }
+
+/* Плитки категорий с фото (или заглушкой) */
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.cat-tile {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius);
+  overflow: hidden;
+  text-decoration: none;
+  color: #fff;
+  background: var(--dark-card);
+  border: 1px solid rgba(255, 122, 26, 0.18);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.cat-tile:active { transform: scale(0.98); border-color: var(--accent); }
+.cat-art {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+}
+.cat-art--placeholder {
+  background:
+    linear-gradient(160deg, rgba(255, 122, 26, 0.18), transparent 55%),
+    repeating-linear-gradient(135deg, #1d1d25 0 10px, #17171d 10px 20px);
+}
+.cat-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 40%, rgba(0, 0, 0, 0.85) 100%);
+}
+.cat-tile__title {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 1;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+/* Панели (подбор, популярные товары) */
+.panel {
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--dark-card);
+}
+.panel__title { margin: 0 0 12px; font-size: 17px; }
+
+/* Подбор по автомобилю */
+.fitment { display: grid; gap: 10px; }
+.field { display: grid; gap: 6px; font-size: 13px; color: var(--dark-muted); }
+.field select {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(127, 127, 140, 0.3);
+  background: var(--dark-bg);
+  color: var(--dark-text);
+  font-size: 16px; /* 16px — чтобы iPhone не увеличивал поле при фокусе */
+  appearance: none;
+  -webkit-appearance: none;
+}
+.field select:disabled { opacity: 0.45; }
+
+.btn--ghost {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  margin-top: 4px;
+  text-align: center;
+}
+.btn--disabled { opacity: 0.4; pointer-events: none; }
+
+/* Популярные товары (горизонтальная лента) */
+.product-row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+.product-row::-webkit-scrollbar { display: none; }
+.product-card {
+  flex: 0 0 150px;
+  display: grid;
+  gap: 6px;
+  text-decoration: none;
+  color: var(--dark-text);
+}
+.product-card__art {
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+}
+
 /* Адаптация под iPhone: без масштабирования текста Safari и без «резинки» по бокам */
 html { -webkit-text-size-adjust: 100%; overscroll-behavior-x: none; }
 img { max-width: 100%; height: auto; display: block; }

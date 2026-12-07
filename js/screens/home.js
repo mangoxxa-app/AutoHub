@@ -1,25 +1,155 @@
-import { getCategories } from "../data/repository.js";
+// Главная: баннер, категории, подбор по автомобилю, популярные товары.
+// Данные — только через repository.js. Заглушки используются, пока нет изображений.
+
+import {
+  getCategories,
+  getBrands,
+  getModels,
+  getGenerations,
+  getPopularProducts,
+} from "../data/repository.js";
 import { escapeHtml } from "../core/dom.js";
+
+const PLACEHOLDER_CLASS = "cat-art--placeholder";
+
+function categoryArt(category) {
+  if (category.image_url) {
+    return `<div class="cat-art" style="background-image:url('${escapeHtml(category.image_url)}')"></div>`;
+  }
+  return `<div class="cat-art ${PLACEHOLDER_CLASS}" aria-hidden="true"></div>`;
+}
+
+function categoriesBlock(categories) {
+  if (!categories.length) {
+    return `<p class="muted">Категории пока не добавлены.</p>`;
+  }
+  return `
+    <div class="cat-grid">
+      ${categories.map((c) => `
+        <a class="cat-tile" href="#catalog" aria-label="${escapeHtml(c.title)}">
+          ${categoryArt(c)}
+          <span class="cat-tile__title">${escapeHtml(c.title)}</span>
+        </a>`).join("")}
+    </div>`;
+}
+
+function selectorBlock(brands) {
+  const brandOptions = brands.map((b) => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)}</option>`).join("");
+  const empty = !brands.length;
+  return `
+    <section class="panel" id="fitment">
+      <h2 class="panel__title">Подбор по автомобилю</h2>
+      ${empty
+        ? `<p class="muted">Марки появятся после заполнения каталога.</p>`
+        : `
+      <div class="fitment">
+        <label class="field">
+          <span>Марка</span>
+          <select id="fit-brand"><option value="">Выберите марку</option>${brandOptions}</select>
+        </label>
+        <label class="field">
+          <span>Модель</span>
+          <select id="fit-model" disabled><option value="">Сначала марка</option></select>
+        </label>
+        <label class="field">
+          <span>Поколение</span>
+          <select id="fit-generation" disabled><option value="">Сначала модель</option></select>
+        </label>
+        <a id="fit-go" class="btn btn--ghost btn--disabled" href="#catalog" aria-disabled="true">Показать запчасти</a>
+      </div>`}
+    </section>`;
+}
+
+function popularBlock(products) {
+  if (!products.length) {
+    return `
+      <section class="panel">
+        <h2 class="panel__title">Популярные товары</h2>
+        <p class="muted">Здесь появятся товары, когда каталог будет заполнен.</p>
+      </section>`;
+  }
+  return `
+    <section class="panel">
+      <h2 class="panel__title">Популярные товары</h2>
+      <div class="product-row">
+        ${products.map((p) => `
+          <a class="product-card" href="#catalog">
+            <div class="product-card__art cat-art--placeholder" aria-hidden="true"></div>
+            <strong>${escapeHtml(p.title)}</strong>
+            <small class="muted">${p.price_type === "fixed" ? `${escapeHtml(p.price)} ${escapeHtml(p.currency)}` : "По запросу"}</small>
+          </a>`).join("")}
+      </div>
+    </section>`;
+}
 
 export default {
   theme: "dark",
+
   async render() {
-    const categories = await getCategories();
+    const [categories, brands, popular] = await Promise.all([
+      getCategories(),
+      getBrands(),
+      getPopularProducts(6),
+    ]);
+
     return `
-      <section class="hero">
-        <h1>Запчасти и товары для авто</h1>
-        <p>Подбор по марке, модели и поколению</p>
+      <section class="hero hero--car">
+        <div class="hero__glow" aria-hidden="true"></div>
+        <p class="hero__kicker">AUTO HUB</p>
+        <h1>Детали, которые меняют характер авто</h1>
+        <p class="muted">Рули, обвесы, оптика и запчасти под вашу модель</p>
         <a class="btn" href="#catalog">Открыть каталог</a>
       </section>
-      <h2>Популярные категории</h2>
-      <div class="grid">
-        ${categories.map((c) => `
-          <a class="tile" href="#catalog">
-            <span class="dot"></span>
-            <strong>${escapeHtml(c.title)}</strong>
-            <small class="muted">${escapeHtml(c.note)}</small>
-          </a>`).join("")}
-      </div>
+
+      <h2>Категории</h2>
+      ${categoriesBlock(categories)}
+
+      ${selectorBlock(brands)}
+
+      ${popularBlock(popular)}
     `;
+  },
+
+  // Подключаем выпадающие списки подбора после отрисовки
+  async mount(root) {
+    const brand = root.querySelector("#fit-brand");
+    if (!brand) return;
+
+    const model = root.querySelector("#fit-model");
+    const generation = root.querySelector("#fit-generation");
+    const go = root.querySelector("#fit-go");
+
+    const fill = (select, items, placeholder) => {
+      select.innerHTML = `<option value="">${placeholder}</option>` +
+        items.map((i) => `<option value="${escapeHtml(i.id)}">${escapeHtml(i.name)}</option>`).join("");
+      select.disabled = items.length === 0;
+    };
+
+    const setGo = (enabled) => {
+      go.classList.toggle("btn--disabled", !enabled);
+      go.setAttribute("aria-disabled", String(!enabled));
+    };
+
+    brand.addEventListener("change", async () => {
+      fill(model, [], "Сначала марка");
+      fill(generation, [], "Сначала модель");
+      setGo(false);
+      if (!brand.value) return;
+      fill(model, await getModels(brand.value), "Выберите модель");
+    });
+
+    model.addEventListener("change", async () => {
+      fill(generation, [], "Сначала модель");
+      setGo(false);
+      if (!model.value) return;
+      fill(generation, await getGenerations(model.value), "Выберите поколение");
+    });
+
+    generation.addEventListener("change", () => setGo(Boolean(generation.value)));
+
+    // Пока поколение не выбрано, кнопка не должна переходить в каталог
+    go.addEventListener("click", (event) => {
+      if (go.getAttribute("aria-disabled") === "true") event.preventDefault();
+    });
   },
 };

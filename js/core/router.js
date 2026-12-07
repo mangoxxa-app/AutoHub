@@ -25,6 +25,8 @@ export function createRouter({ outlet, body, routes, onNavigate }) {
     outlet.innerHTML = '<p class="muted">Загрузка…</p>';
     try {
       outlet.innerHTML = await screen.render();
+      // Необязательный шаг: экран подключает свои обработчики после отрисовки
+      await screen.mount?.(outlet);
     } catch (error) {
       console.error(error);
       outlet.innerHTML = '<p class="muted">Не удалось загрузить экран. Попробуйте обновить.</p>';

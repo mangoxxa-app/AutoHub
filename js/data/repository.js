@@ -18,10 +18,35 @@ async function select(table, query) {
   return response.json();
 }
 
-// Категории каталога, видимые покупателю, в заданном порядке.
+// Категории главной и каталога, видимые покупателю, в заданном порядке.
 export async function getCategories() {
   return select(
     "categories",
-    "select=id,slug,title,note,sort_order&is_active=eq.true&order=sort_order.asc"
+    "select=id,slug,title,note,image_url,sort_order&is_active=eq.true&order=sort_order.asc"
+  );
+}
+
+// Подбор по автомобилю: марки → модели → поколения.
+export async function getBrands() {
+  return select("brands", "select=id,name&order=sort_order.asc,name.asc");
+}
+
+export async function getModels(brandId) {
+  return select("models", `select=id,name&brand_id=eq.${encodeURIComponent(brandId)}&order=sort_order.asc,name.asc`);
+}
+
+export async function getGenerations(modelId) {
+  return select(
+    "generations",
+    `select=id,name,year_from,year_to&model_id=eq.${encodeURIComponent(modelId)}&order=sort_order.asc`
+  );
+}
+
+// Популярные товары для главной: только видимые, новые сверху.
+// Пока товаров нет, вернётся пустой список.
+export async function getPopularProducts(limit = 6) {
+  return select(
+    "products",
+    `select=id,title,price,currency,price_type,stock_status&is_visible=eq.true&order=created_at.desc&limit=${Number(limit)}`
   );
 }
