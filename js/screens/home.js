@@ -10,13 +10,11 @@ import {
 } from "../data/repository.js";
 import { escapeHtml } from "../core/dom.js";
 
-const PLACEHOLDER_CLASS = "cat-art--placeholder";
-
 function categoryArt(category) {
   if (category.image_url) {
     return `<div class="cat-art" style="background-image:url('${escapeHtml(category.image_url)}')"></div>`;
   }
-  return `<div class="cat-art ${PLACEHOLDER_CLASS}" aria-hidden="true"></div>`;
+  return `<div class="cat-art cat-art--empty" aria-hidden="true"></div>`;
 }
 
 function categoriesBlock(categories) {
@@ -40,7 +38,8 @@ function selectorBlock(brands) {
     <section class="panel" id="fitment">
       <h2 class="panel__title">Подбор по автомобилю</h2>
       ${empty
-        ? `<p class="muted">Марки появятся после заполнения каталога.</p>`
+        ? `<span class="soon">СКОРО</span>
+           <p class="muted">Подбор по марке, модели и поколению появится совсем скоро.</p>`
         : `
       <div class="fitment">
         <label class="field">
@@ -65,7 +64,7 @@ function popularBlock(products) {
     return `
       <section class="panel">
         <h2 class="panel__title">Популярные товары</h2>
-        <p class="muted">Здесь появятся товары, когда каталог будет заполнен.</p>
+        <p class="muted">Товары, которые покупатели выбирают чаще всего, появятся здесь.</p>
       </section>`;
   }
   return `
@@ -74,7 +73,7 @@ function popularBlock(products) {
       <div class="product-row">
         ${products.map((p) => `
           <a class="product-card" href="#catalog">
-            <div class="product-card__art cat-art--placeholder" aria-hidden="true"></div>
+            <div class="product-card__art" aria-hidden="true"></div>
             <strong>${escapeHtml(p.title)}</strong>
             <small class="muted">${p.price_type === "fixed" ? `${escapeHtml(p.price)} ${escapeHtml(p.currency)}` : "По запросу"}</small>
           </a>`).join("")}

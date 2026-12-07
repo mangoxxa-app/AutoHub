@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Обвесы">
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#3a1c08"/><stop offset="1" stop-color="#0c0c11"/></radialGradient>
+<linearGradient id="or" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc08a"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient>
+</defs>
+<rect width="200" height="200" fill="url(#bg)"/>
+<g fill="none" stroke="url(#or)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+<path d="M22 124 Q30 98 66 94 L134 94 Q168 98 178 124 L178 136 Q100 146 22 136 Z" fill="#17171d"/>
+<path d="M50 84 H150" stroke-width="8"/>
+<path d="M60 84 V94 M140 84 V94"/>
+<circle cx="58" cy="146" r="16" fill="#0c0c11"/><circle cx="142" cy="146" r="16" fill="#0c0c11"/>
+</g>
+</svg>

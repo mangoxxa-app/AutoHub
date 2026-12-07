@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" role="img" aria-label="Силуэт спорткара">
+<defs>
+<linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e2e38"/><stop offset="1" stop-color="#141419"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc08a"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient>
+<radialGradient id="floor" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff7a1a" stop-opacity=".45"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="300" cy="262" rx="270" ry="22" fill="url(#floor)"/>
+<path d="M40 215 L60 175 Q85 140 160 132 L230 120 Q310 104 370 120 L470 128 Q520 136 545 170 L562 200 Q570 215 552 218 L520 218 L476 218 L168 218 L124 218 L80 218 L52 218 Q38 218 40 215 Z" fill="url(#body)" stroke="url(#rim)" stroke-width="2"/>
+<path d="M190 140 Q225 120 300 118 L368 124 Q392 130 408 146 L190 146 Z" fill="#0b0b0f" fill-opacity=".85"/>
+<path d="M548 180 Q562 186 553 197 L530 195 Z" fill="#ffc08a"/>
+<path d="M60 200 H540" stroke="url(#rim)" stroke-width="2" stroke-opacity=".6"/>
+<g>
+<circle cx="124" cy="226" r="36" fill="#0b0b0f" stroke="url(#rim)" stroke-width="4"/>
+<circle cx="124" cy="226" r="16" fill="#17171d" stroke="url(#rim)" stroke-width="3"/>
+<circle cx="476" cy="226" r="36" fill="#0b0b0f" stroke="url(#rim)" stroke-width="4"/>
+<circle cx="476" cy="226" r="16" fill="#17171d" stroke="url(#rim)" stroke-width="3"/>
+</g>
+</svg>

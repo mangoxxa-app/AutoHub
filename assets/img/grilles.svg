@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Ноздри и решётки">
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#3a1c08"/><stop offset="1" stop-color="#0c0c11"/></radialGradient>
+<linearGradient id="or" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc08a"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient>
+</defs>
+<rect width="200" height="200" fill="url(#bg)"/>
+<g fill="none" stroke="url(#or)" stroke-width="5" stroke-linecap="round">
+<rect x="40" y="54" width="120" height="92" rx="20" fill="#17171d"/>
+<path d="M52 78H148M52 100H148M52 122H148" stroke-width="7"/>
+</g>
+<rect x="34" y="48" width="132" height="104" rx="24" fill="none" stroke="#ff7a1a" stroke-opacity=".22" stroke-width="14"/>
+</svg>

@@ -186,10 +186,14 @@ body.theme-light .bottom-nav a { color: var(--light-muted); }
 .hero--car {
   min-height: 300px;
   padding: 26px 20px 22px;
+  /* Слева тёмная подложка под текст, справа — силуэт автомобиля */
   background:
-    linear-gradient(180deg, rgba(11, 11, 15, 0.15) 0%, rgba(11, 11, 15, 0.95) 85%),
-    radial-gradient(120% 80% at 80% 0%, #3a1c08 0%, #14141a 55%, #0b0b0f 100%);
+    linear-gradient(90deg, rgba(11, 11, 15, 0.94) 0%, rgba(11, 11, 15, 0.7) 50%, rgba(11, 11, 15, 0.2) 100%),
+    url('/assets/img/hero-car.svg') right -14% bottom 6px / 118% auto no-repeat,
+    #0b0b0f;
 }
+/* Текст занимает левую часть, чтобы не спорить с изображением автомобиля */
+.hero--car > *:not(.hero__glow) { max-width: 60%; }
 .hero__glow {
   position: absolute;
   inset: auto -20% -30% auto;
@@ -218,7 +222,7 @@ body.theme-light .bottom-nav a { color: var(--light-muted); }
 .cat-tile {
   position: relative;
   display: block;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 5 / 4;
   border-radius: var(--radius);
   overflow: hidden;
   text-decoration: none;
@@ -234,11 +238,8 @@ body.theme-light .bottom-nav a { color: var(--light-muted); }
   background-size: cover;
   background-position: center;
 }
-.cat-art--placeholder {
-  background:
-    linear-gradient(160deg, rgba(255, 122, 26, 0.18), transparent 55%),
-    repeating-linear-gradient(135deg, #1d1d25 0 10px, #17171d 10px 20px);
-}
+/* Плоская подложка для карточек без изображения */
+.cat-art--empty { background: #17171d; }
 .cat-tile::after {
   content: "";
   position: absolute;
@@ -304,6 +305,7 @@ body.theme-light .bottom-nav a { color: var(--light-muted); }
 .product-card {
   flex: 0 0 150px;
   display: grid;
+  align-content: start; /* строки не растягиваются: картинки у всех карточек на одном уровне */
   gap: 6px;
   text-decoration: none;
   color: var(--dark-text);
@@ -311,6 +313,21 @@ body.theme-light .bottom-nav a { color: var(--light-muted); }
 .product-card__art {
   aspect-ratio: 1 / 1;
   border-radius: 12px;
+  background: #17171d;
+  border: 1px solid rgba(127, 127, 140, 0.18);
+}
+
+/* Состояние «Скоро» для подбора без данных */
+.soon {
+  display: inline-block;
+  margin: 2px 0 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  border: 1px solid rgba(255, 122, 26, 0.45);
 }
 
 /* Адаптация под iPhone: без масштабирования текста Safari и без «резинки» по бокам */
