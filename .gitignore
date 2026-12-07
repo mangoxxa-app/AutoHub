@@ -1,0 +1,7 @@
+# Секреты никогда не коммитим
+.env
+.env.*
+*.secret
+.dev.vars
+node_modules/
+.DS_Store
