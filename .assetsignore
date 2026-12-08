@@ -1,0 +1,9 @@
+worker/
+supabase/
+scripts/
+.git
+.gitignore
+.assetsignore
+wrangler.toml
+PROJECT_STATUS.md
+node_modules
