@@ -16,6 +16,7 @@ const BRAND_ORDER = ["BMW", "Audi", "Mercedes-Benz"];
 const SERIES_ORDER = ["E", "F", "G", "U", "Другие"];
 // Для рулей спрашиваем подогрев и цвет рамки
 const WHEEL_CATEGORY_TITLE = "Рули";
+const MANAGER_URL = "https://t.me/AutoHub_MANAGER";
 
 const state = {
   categoryId: null,
@@ -147,7 +148,8 @@ function productView(product, images, withOptions) {
     <details class="order">
       <summary class="btn order__btn">Заказать</summary>
       ${orderForm({ withOptions })}
-    </details>`;
+    </details>
+    <a class="btn btn--ghost manager-link" href="${MANAGER_URL}" target="_blank" rel="noopener">Написать менеджеру</a>`;
 }
 
 async function listView(categories) {
@@ -164,6 +166,7 @@ async function listView(categories) {
     <details class="order order--general">
       <summary class="btn btn--ghost order__btn">Не нашли? Напишите нам</summary>
       <p class="muted">Опишите, что ищете: марка, модель, деталь. Ответим в Telegram.</p>
+      <a class="btn btn--ghost manager-link" href="${MANAGER_URL}" target="_blank" rel="noopener">Написать менеджеру</a>
       ${orderForm({ withOptions: false })}
     </details>`;
 }

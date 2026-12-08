@@ -521,3 +521,9 @@ img.item-card__art { object-fit: cover; width: 100%; }
 .adm-fit__brand legend { font-size: 13px; color: var(--accent); padding: 0 4px; }
 .adm-fit input[type=checkbox], .adm-new input[type=checkbox] { accent-color: var(--accent); }
 .adm-check input[type=checkbox] { width: 18px; height: 18px; }
+
+/* Доставка и гарантия на главной */
+.info__list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 12px; }
+.info__list li { display: grid; gap: 2px; font-size: 15px; }
+.info__list li span { font-size: 13px; }
+.manager-link { display: block; text-align: center; margin-top: 12px; box-sizing: border-box; width: 100%; }
