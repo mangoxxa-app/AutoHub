@@ -1,4 +1,4 @@
-// Каталог: категории, марки, кузова BMW, список товаров и карточка с формой заявки.
+// Каталог: категории, марки, кузова BMW, список товаров и карточка с заказом.
 // Данные только через repository.js. Выбор хранится в памяти экрана (без смены адреса).
 
 import {
@@ -14,6 +14,8 @@ import { getWebApp } from "../core/telegram.js";
 const LEAD_ENDPOINT = "/api/lead";
 const BRAND_ORDER = ["BMW", "Audi", "Mercedes-Benz"];
 const SERIES_ORDER = ["E", "F", "G", "U", "Другие"];
+// Для рулей спрашиваем подогрев и цвет рамки
+const WHEEL_CATEGORY_TITLE = "Рули";
 
 const state = {
   categoryId: null,
@@ -25,6 +27,7 @@ const state = {
 
 const leadMessages = {
   invalid_contact: "Укажите телефон или @username (от 3 символов).",
+  invalid_options: "Выберите подогрев и цвет рамки.",
   no_init: "Telegram не передал данные входа. Закройте приложение и откройте его снова кнопкой бота.",
   bad_sign: "Сервер не подтвердил вход в Telegram. Сообщите разработчику: код bad_sign.",
   config: "Сервер не настроен: не добавлен токен бота. Сообщите разработчику: код config.",
@@ -96,26 +99,42 @@ function productGrid(products) {
     </div>`;
 }
 
-function leadForm() {
+function radioGroup(name, legend, values) {
   return `
-    <section class="panel">
-      <h2 class="panel__title">Оставить заявку на этот товар</h2>
-      <form class="lead-form" data-lead-form novalidate>
-        <label class="field">
-          <span>Телефон или @username</span>
-          <input name="contact" type="text" autocomplete="off" maxlength="100" required>
-        </label>
-        <label class="field">
-          <span>Комментарий (необязательно)</span>
-          <textarea name="comment" rows="3" maxlength="500"></textarea>
-        </label>
-        <button class="btn" type="submit">Отправить заявку</button>
-        <p class="lead-status" role="status" aria-live="polite"></p>
-      </form>
-    </section>`;
+    <fieldset class="opt-group">
+      <legend>${escapeHtml(legend)}</legend>
+      <div class="opt-row">
+        ${values.map((v) => `
+          <label class="opt">
+            <input type="radio" name="${name}" value="${escapeHtml(v)}">
+            <span>${escapeHtml(v)}</span>
+          </label>`).join("")}
+      </div>
+    </fieldset>`;
 }
 
-function productView(product, images) {
+// Форма заявки. withOptions — для рулей: подогрев и цвет рамки (значения попадают в комментарий).
+function orderForm({ withOptions }) {
+  const options = withOptions
+    ? radioGroup("heated", "Подогрев", ["Есть", "Нет"]) + radioGroup("frame", "Цвет рамки", ["Чёрная", "Серебристая"])
+    : "";
+  return `
+    <form class="lead-form" data-lead-form novalidate>
+      ${options}
+      <label class="field">
+        <span>Телефон или @username</span>
+        <input name="contact" type="text" autocomplete="off" maxlength="100" required>
+      </label>
+      <label class="field">
+        <span>Комментарий (необязательно)</span>
+        <textarea name="comment" rows="3" maxlength="400"></textarea>
+      </label>
+      <button class="btn" type="submit">Отправить заявку</button>
+      <p class="lead-status" role="status" aria-live="polite"></p>
+    </form>`;
+}
+
+function productView(product, images, withOptions) {
   const gallery = images.length
     ? images.map((img) => `<img src="${escapeHtml(productPhotoUrl(img.storage_path))}" alt="${escapeHtml(product.title)}" loading="lazy">`).join("")
     : `<div class="item-card__art item-card__art--big" aria-hidden="true"></div>`;
@@ -125,7 +144,10 @@ function productView(product, images) {
     <div class="gallery">${gallery}</div>
     <p class="price-line"><strong>${priceLabel(product)}</strong> <span class="muted">· ${stockLabel(product)}</span></p>
     ${product.description ? `<p>${escapeHtml(product.description)}</p>` : ""}
-    ${leadForm()}`;
+    <details class="order">
+      <summary class="btn order__btn">Заказать</summary>
+      ${orderForm({ withOptions })}
+    </details>`;
 }
 
 async function listView(categories) {
@@ -138,7 +160,12 @@ async function listView(categories) {
     ${categoryChips(categories)}
     ${brandChips(all)}
     ${seriesChips(all)}
-    ${productGrid(products)}`;
+    ${productGrid(products)}
+    <details class="order order--general">
+      <summary class="btn btn--ghost order__btn">Не нашли? Напишите нам</summary>
+      <p class="muted">Опишите, что ищете: марка, модель, деталь. Ответим в Telegram.</p>
+      ${orderForm({ withOptions: false })}
+    </details>`;
 }
 
 export default {
@@ -149,8 +176,12 @@ export default {
       const product = await getProduct(state.productId);
       if (product) {
         state.productTitle = product.title;
-        const images = await getProductImages(product.id);
-        return productView(product, images);
+        const [images, categories] = await Promise.all([
+          getProductImages(product.id),
+          getCategories(),
+        ]);
+        const category = categories.find((c) => c.id === product.category_id);
+        return productView(product, images, category?.title === WHEEL_CATEGORY_TITLE);
       }
       state.productId = null;
     }
@@ -190,7 +221,7 @@ export default {
       }
     });
 
-    // Заявка на товар: остаёмся в карточке, без перехода на главную
+    // Заявка: остаёмся на том же экране, без перехода на главную
     root.addEventListener("submit", async (event) => {
       const form = event.target.closest("[data-lead-form]");
       if (!form) return;
@@ -202,6 +233,21 @@ export default {
         status.textContent = leadMessages.invalid_contact;
         return;
       }
+
+      // Опции рулей (если есть на форме)
+      const lines = [];
+      if (form.elements.heated) {
+        const heated = form.elements.heated.value;
+        const frame = form.elements.frame.value;
+        if (!heated || !frame) {
+          status.textContent = leadMessages.invalid_options;
+          return;
+        }
+        lines.push(`Подогрев: ${heated}`, `Цвет рамки: ${frame}`);
+      }
+      const comment = form.elements.comment.value.trim();
+      if (comment) lines.push(comment);
+
       submit.disabled = true;
       status.textContent = "Отправляем…";
       try {
@@ -211,9 +257,9 @@ export default {
           body: JSON.stringify({
             initData: getWebApp()?.initData || "",
             contact,
-            comment: form.elements.comment.value.trim(),
+            comment: lines.join("\n"),
             product_id: state.productId,
-            product_title: state.productTitle,
+            product_title: state.productId ? state.productTitle : "Общий запрос из каталога",
           }),
         });
         const data = await res.json().catch(() => ({}));
