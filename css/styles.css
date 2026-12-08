@@ -156,7 +156,7 @@ body.theme-light .tile { background: var(--light-card); color: var(--light-text)
   bottom: 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   height: calc(var(--nav-h) + var(--safe-b));
   padding-bottom: var(--safe-b);
   backdrop-filter: blur(14px);
@@ -527,3 +527,11 @@ img.item-card__art { object-fit: cover; width: 100%; }
 .info__list li { display: grid; gap: 2px; font-size: 15px; }
 .info__list li span { font-size: 13px; }
 .manager-link { display: block; text-align: center; margin-top: 12px; box-sizing: border-box; width: 100%; }
+
+/* Инструкция: частые вопросы */
+.faq { display: grid; gap: 8px; }
+.faq__item { border: 1px solid rgba(255,122,26,0.15); border-radius: 12px; padding: 10px 12px; }
+.faq__item summary { cursor: pointer; font-weight: 600; font-size: 15px; list-style: none; }
+.faq__item summary::-webkit-details-marker { display: none; }
+.faq__item p { margin: 8px 0 0; font-size: 14px; }
+.bottom-nav a { font-size: 11px; }

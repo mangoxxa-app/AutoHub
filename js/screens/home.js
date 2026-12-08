@@ -4,8 +4,6 @@
 import { getCategories } from "../data/repository.js";
 import { escapeHtml } from "../core/dom.js";
 
-const MANAGER_URL = "https://t.me/AutoHub_MANAGER";
-
 function categoryArt(category) {
   if (category.image_url) {
     return `<div class="cat-art" style="background-image:url('${escapeHtml(category.image_url)}')"></div>`;
@@ -42,18 +40,6 @@ function howBlock() {
     </section>`;
 }
 
-function infoBlock() {
-  return `
-    <section class="panel info">
-      <h2 class="panel__title">Доставка и гарантия</h2>
-      <ul class="info__list">
-        <li><strong>Доставка</strong><span class="muted">товары под заказ привозим примерно за 3 недели</span></li>
-        <li><strong>Гарантия</strong><span class="muted">3 месяца на товар</span></li>
-      </ul>
-      <a class="btn btn--ghost" href="${MANAGER_URL}" target="_blank" rel="noopener">Написать менеджеру</a>
-    </section>`;
-}
-
 export default {
   theme: "dark",
 
@@ -74,7 +60,6 @@ export default {
 
       ${howBlock()}
 
-      ${infoBlock()}
     `;
   },
 };
