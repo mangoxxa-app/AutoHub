@@ -94,12 +94,14 @@ export async function getProductsWithSeries({ categoryId = null, limit = 200 } =
   const filter = categoryId ? `&category_id=eq.${encodeURIComponent(categoryId)}` : "";
   const rows = await select(
     "products",
-    `select=id,title,price,currency,price_type,stock_status,category_id,product_fitment(generation:generations(model:models(name, brand:brands(name))))&is_visible=eq.true${filter}&order=created_at.desc&limit=${Number(limit)}`
+    `select=id,title,price,currency,price_type,stock_status,category_id,product_images(storage_path,is_main,sort_order),product_fitment(generation:generations(model:models(name, brand:brands(name))))&is_visible=eq.true${filter}&order=created_at.desc&limit=${Number(limit)}`
   );
   return rows.map((p) => {
     const models = (p.product_fitment || []).map((f) => f.generation?.model).filter(Boolean);
+    const photos = [...(p.product_images || [])].sort((a, b) => (b.is_main - a.is_main) || (a.sort_order - b.sort_order));
     return {
       ...p,
+      image: photos[0]?.storage_path ?? null,
       brands: [...new Set(models.map((m) => m.brand?.name).filter(Boolean))],
       series: [...new Set(models.filter((m) => m.brand?.name === "BMW").map((m) => seriesOf(m.name)))],
     };

@@ -92,7 +92,7 @@ function productGrid(products) {
     <div class="grid-products">
       ${products.map((p) => `
         <button class="item-card" data-product="${escapeHtml(p.id)}">
-          <span class="item-card__art" aria-hidden="true"></span>
+          ${p.image ? `<img class="item-card__art" src="${escapeHtml(productPhotoUrl(p.image))}" alt="" loading="lazy">` : `<span class="item-card__art" aria-hidden="true"></span>`}
           <strong>${escapeHtml(p.title)}</strong>
           <small class="muted">${priceLabel(p)} · ${stockLabel(p)}</small>
         </button>`).join("")}

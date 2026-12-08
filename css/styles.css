@@ -478,3 +478,5 @@ img { max-width: 100%; height: auto; display: block; }
   place-items: center;
 }
 .how__steps li span { font-size: 13px; }
+
+img.item-card__art { object-fit: cover; width: 100%; }
