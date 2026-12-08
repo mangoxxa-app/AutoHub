@@ -5,10 +5,14 @@
 import { getCategories, productPhotoUrl } from "../data/repository.js";
 import {
   AdminError,
+  createBrand,
+  createModel,
   createProduct,
   deletePhoto,
+  getCatalogTree,
   isManager,
   listAdminProducts,
+  setFitment,
   setMainPhoto,
   updateProduct,
   uploadPhoto,
@@ -20,7 +24,7 @@ const state = {
   onlyHidden: false,
   notice: "",
   noticeKind: "",
-  cache: null, // { products, categories } — поиск и фильтр работают без запросов к серверу
+  cache: null, // { products, categories, tree } — поиск и фильтр работают без запросов к серверу
 };
 
 const messages = {
@@ -33,6 +37,9 @@ const messages = {
   invalid_sku: "Код товара: 2–40 символов, латиница, цифры и дефис.",
   invalid_category_id: "Выберите категорию.",
   invalid_description: "Описание слишком длинное (до 2000 символов).",
+  invalid_name: "Название: от 2 до 60 символов.",
+  invalid_brand: "Выберите марку.",
+  invalid_fitment: "Не удалось сохранить совместимость. Попробуйте ещё раз.",
   invalid_is_visible: "Некорректное значение видимости.",
   file_type: "Фото должно быть JPG, PNG или WebP.",
   file_size: "Фото больше 5 МБ. Уменьшите его и попробуйте снова.",
@@ -60,7 +67,7 @@ function noticeBlock() {
   return `<p class="adm-notice adm-notice--${state.noticeKind}" role="status">${escapeHtml(state.notice)}</p>`;
 }
 
-function productCard(p, categories) {
+function productCard(p, categories, tree) {
   const main = mainPhoto(p);
   const photos = p.product_images || [];
   const cat = categories.find((c) => c.id === p.category_id);
@@ -96,6 +103,14 @@ function productCard(p, categories) {
         </button>
       </div>
 
+      <details class="adm-fit-wrap" data-key="fit-${escapeHtml(p.id)}">
+        <summary class="link-btn">Совместимость: ${(p.fitment_ids || []).length} поколений</summary>
+        <div class="adm-fit" data-fit-for="${escapeHtml(p.id)}">
+          ${fitmentBox(tree, fitmentSelectedFor(p, tree), `fit-${p.id}`)}
+          <button class="btn btn--small" type="button" data-save-fit="${escapeHtml(p.id)}">Сохранить совместимость</button>
+        </div>
+      </details>
+
       <div class="adm-photos">
         ${photos.map((ph) => `
           <div class="adm-photo ${ph.is_main ? "adm-photo--main" : ""}">
@@ -115,10 +130,10 @@ function productCard(p, categories) {
     </article>`;
 }
 
-function newProductForm(categories) {
+function newProductForm(categories, tree) {
   const options = categories.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.title)}</option>`).join("");
   return `
-    <details class="adm-new">
+    <details class="adm-new" data-key="new">
       <summary class="btn btn--small">+ Новый товар</summary>
       <form class="lead-form" data-new-product novalidate>
         <label class="field"><span>Название</span><input name="title" maxlength="200" required></label>
@@ -131,8 +146,55 @@ function newProductForm(categories) {
           <select name="stock_status"><option value="on_order">Под заказ</option><option value="in_stock">В наличии</option></select>
         </label>
         <label class="field"><span>Описание (необязательно)</span><textarea name="description" rows="3" maxlength="2000"></textarea></label>
+        <p class="muted small">Подходит для:</p>
+        <div class="adm-fit" data-new-fit>${fitmentBox(tree, new Set(), "new-fit")}</div>
         <button class="btn" type="submit">Создать товар</button>
         <p class="lead-status" data-new-status role="status" aria-live="polite"></p>
+      </form>
+    </details>`;
+}
+
+// Совместимость: модели сгруппированы по маркам, отмечаем поколения (у большинства моделей оно одно)
+function fitmentBox(tree, selected, fieldName) {
+  if (!tree.brands.length) return `<p class="muted small">Марок пока нет. Добавьте их в разделе «Марки и модели».</p>`;
+  return tree.brands.map((brand) => {
+    const models = tree.models.filter((m) => m.brand_id === brand.id);
+    if (!models.length) return "";
+    return `
+      <fieldset class="adm-fit__brand">
+        <legend>${escapeHtml(brand.name)}</legend>
+        ${models.map((m) => {
+          const gens = tree.generations.filter((g) => g.model_id === m.id);
+          return gens.map((g) => `
+            <label class="adm-check">
+              <input type="checkbox" name="${fieldName}" value="${escapeHtml(g.id)}" ${selected.has(g.id) ? "checked" : ""}>
+              <span>${escapeHtml(m.name)}${gens.length > 1 ? ` · ${escapeHtml(g.name)}` : ""}</span>
+            </label>`).join("");
+        }).join("")}
+      </fieldset>`;
+  }).join("");
+}
+
+function fitmentSelectedFor(product, tree) {
+  // Текущая совместимость товара — по поколениям, через дерево моделей
+  return new Set((product.fitment_ids || []));
+}
+
+function brandModelBlock(tree) {
+  const brandOptions = tree.brands.map((b) => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)}</option>`).join("");
+  return `
+    <details class="adm-new" data-key="brands">
+      <summary class="btn btn--small btn--ghost">Марки и модели</summary>
+      <form class="lead-form" data-new-brand novalidate>
+        <label class="field"><span>Новая марка</span><input name="name" maxlength="60" placeholder="Audi" required></label>
+        <button class="btn btn--small" type="submit">Добавить марку</button>
+        <p class="lead-status" data-brand-status role="status" aria-live="polite"></p>
+      </form>
+      <form class="lead-form" data-new-model novalidate>
+        <label class="field"><span>Марка</span><select name="brand_id" required><option value="">Выберите</option>${brandOptions}</select></label>
+        <label class="field"><span>Новая модель или серия</span><input name="name" maxlength="60" placeholder="A6 C7 или E90" required></label>
+        <button class="btn btn--small" type="submit">Добавить модель</button>
+        <p class="lead-status" data-model-status role="status" aria-live="polite"></p>
       </form>
     </details>`;
 }
@@ -147,10 +209,10 @@ function filtered(products) {
 }
 
 function listHtml() {
-  const { products, categories } = state.cache;
+  const { products, categories, tree } = state.cache;
   const list = filtered(products);
   return list.length
-    ? list.map((p) => productCard(p, categories)).join("")
+    ? list.map((p) => productCard(p, categories, tree)).join("")
     : `<p class="muted">Товаров по этому фильтру нет.</p>`;
 }
 
@@ -158,14 +220,15 @@ async function page() {
   if (!(await isManager())) {
     return `<h1>Управление</h1><p class="muted">${messages.forbidden}</p>`;
   }
-  const [products, categories] = await Promise.all([listAdminProducts(), getCategories()]);
-  state.cache = { products, categories };
+  const [products, categories, tree] = await Promise.all([listAdminProducts(), getCategories(), getCatalogTree()]);
+  state.cache = { products, categories, tree };
   const hidden = products.filter((p) => !p.is_visible).length;
   return `
     <h1>Управление каталогом</h1>
     <p class="muted small">Всего товаров: ${products.length} · скрыто: ${hidden}</p>
     ${noticeBlock()}
-    ${newProductForm(categories)}
+    ${newProductForm(categories, tree)}
+    ${brandModelBlock(tree)}
     <div class="adm-tools">
       <input class="adm-search" type="search" placeholder="Поиск по названию или коду" value="${escapeHtml(state.query)}" data-search>
       <label class="adm-check"><input type="checkbox" data-only-hidden ${state.onlyHidden ? "checked" : ""}> Только скрытые</label>
@@ -194,8 +257,13 @@ export default {
     if (root.dataset.adminWired) return;
     root.dataset.adminWired = "1";
 
+    // Перерисовка сохраняет открытые формы (новый товар, марки, совместимость)
     const refresh = async () => {
+      const open = new Set([...root.querySelectorAll("details[open][data-key]")].map((d) => d.dataset.key));
       root.innerHTML = await this.render();
+      root.querySelectorAll("details[data-key]").forEach((d) => {
+        if (open.has(d.dataset.key)) d.open = true;
+      });
       window.scrollTo(0, 0);
     };
 
@@ -248,6 +316,18 @@ export default {
         return refresh();
       }
 
+      if (btn.dataset.saveFit) {
+        const box = root.querySelector(`[data-fit-for="${btn.dataset.saveFit}"]`);
+        const ids = [...box.querySelectorAll("input[type=checkbox]:checked")].map((i) => i.value);
+        try {
+          await setFitment(btn.dataset.saveFit, ids);
+          setNotice("ok", "Совместимость сохранена");
+        } catch (error) {
+          setNotice("error", errorText(error));
+        }
+        return refresh();
+      }
+
       if (btn.dataset.toggle) {
         const visible = btn.dataset.visible !== "1";
         try {
@@ -282,6 +362,40 @@ export default {
     });
 
     root.addEventListener("submit", async (event) => {
+      const brandForm = event.target.closest("[data-new-brand]");
+      if (brandForm) {
+        event.preventDefault();
+        const status = brandForm.querySelector("[data-brand-status]");
+        const name = brandForm.elements.name.value.trim();
+        if (name.length < 2) return (status.textContent = messages.invalid_name);
+        status.textContent = "Добавляем…";
+        try {
+          await createBrand(name);
+          setNotice("ok", `Марка «${name}» добавлена`);
+        } catch (error) {
+          setNotice("error", errorText(error));
+        }
+        return refresh();
+      }
+
+      const modelForm = event.target.closest("[data-new-model]");
+      if (modelForm) {
+        event.preventDefault();
+        const status = modelForm.querySelector("[data-model-status]");
+        const brandId = modelForm.elements.brand_id.value;
+        const name = modelForm.elements.name.value.trim();
+        if (!brandId) return (status.textContent = messages.invalid_brand);
+        if (!name) return (status.textContent = messages.invalid_name);
+        status.textContent = "Добавляем…";
+        try {
+          await createModel(brandId, name);
+          setNotice("ok", `Модель «${name}» добавлена. Отметьте её у нужных товаров.`);
+        } catch (error) {
+          setNotice("error", errorText(error));
+        }
+        return refresh();
+      }
+
       const form = event.target.closest("[data-new-product]");
       if (!form) return;
       event.preventDefault();
@@ -300,9 +414,11 @@ export default {
       if (!fields.category_id) return (status.textContent = messages.invalid_category_id);
       if (!(fields.price >= 0 && fields.price < 1e6)) return (status.textContent = messages.invalid_price);
 
+      const gens = [...form.querySelectorAll("input[name=new-fit]:checked")].map((i) => i.value);
       status.textContent = "Создаём…";
       try {
-        await createProduct(fields);
+        const created = await createProduct(fields);
+        if (gens.length) await setFitment(created.id, gens);
         setNotice("ok", "Товар создан. Добавьте фото, если нужно.");
       } catch (error) {
         setNotice("error", errorText(error));

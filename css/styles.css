@@ -514,3 +514,10 @@ img.item-card__art { object-fit: cover; width: 100%; }
 .link-btn--danger { color: #ff8080; }
 .adm-add-photo { flex: 0 0 96px; height: 96px; border: 1px dashed rgba(255,122,26,0.5); border-radius: 10px; display: grid; place-items: center; text-align: center; font-size: 12px; color: var(--accent); cursor: pointer; position: relative; overflow: hidden; }
 .adm-add-photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+.adm-fit-wrap > summary { cursor: pointer; font-size: 13px; }
+.adm-fit { display: grid; gap: 8px; margin-top: 8px; }
+.adm-fit__brand { border: 1px solid rgba(127,127,140,0.25); border-radius: 10px; padding: 8px 10px; margin: 0; display: grid; gap: 6px; }
+.adm-fit__brand legend { font-size: 13px; color: var(--accent); padding: 0 4px; }
+.adm-fit input[type=checkbox], .adm-new input[type=checkbox] { accent-color: var(--accent); }
+.adm-check input[type=checkbox] { width: 18px; height: 18px; }

@@ -66,12 +66,13 @@ function checkFields(fields) {
 async function listProducts(env) {
   const products = await sb(
     env,
-    "products?select=id,sku,title,description,price,currency,price_type,stock_status,is_visible,category_id,product_images(id,storage_path,is_main,sort_order)&order=created_at.desc&limit=500",
+    "products?select=id,sku,title,description,price,currency,price_type,stock_status,is_visible,category_id,product_images(id,storage_path,is_main,sort_order),product_fitment(generation_id)&order=created_at.desc&limit=500",
     { method: "GET" }
   );
   return products.map((p) => ({
     ...p,
     product_images: [...(p.product_images || [])].sort((a, b) => (b.is_main - a.is_main) || (a.sort_order - b.sort_order)),
+    fitment_ids: (p.product_fitment || []).map((f) => f.generation_id),
   }));
 }
 
@@ -109,6 +110,47 @@ async function createProduct(env, body) {
   } catch {
     return { error: "save_failed", status: 502 };
   }
+}
+
+// Дерево марок, моделей и поколений для выбора совместимости
+async function catalogTree(env) {
+  const [brands, models, generations] = await Promise.all([
+    sb(env, "brands?select=id,name&order=name.asc", { method: "GET" }),
+    sb(env, "models?select=id,name,brand_id&order=name.asc", { method: "GET" }),
+    sb(env, "generations?select=id,name,model_id&order=sort_order.asc", { method: "GET" }),
+  ]);
+  return { brands, models, generations };
+}
+
+async function createBrand(env, body) {
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  if (name.length < 2 || name.length > 60) return { error: "invalid_name", status: 400 };
+  const [saved] = await sb(env, "brands", { method: "POST", body: JSON.stringify({ name }) });
+  return { ok: true, id: saved.id };
+}
+
+// Модель сразу получает одно поколение «Все поколения», чтобы её можно было выбрать
+async function createModel(env, body) {
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  if (!UUID_RE.test(body.brand_id || "")) return { error: "invalid_brand", status: 400 };
+  if (name.length < 1 || name.length > 60) return { error: "invalid_name", status: 400 };
+  const [model] = await sb(env, "models", { method: "POST", body: JSON.stringify({ name, brand_id: body.brand_id }) });
+  await sb(env, "generations", { method: "POST", body: JSON.stringify({ name: "Все поколения", model_id: model.id }), headers: { prefer: "return=minimal" } });
+  return { ok: true, id: model.id };
+}
+
+// Совместимость товара: полностью заменяем список поколений
+async function setFitment(env, body) {
+  if (!UUID_RE.test(body.product_id || "")) return { error: "id", status: 400 };
+  const gens = Array.isArray(body.generation_ids) ? body.generation_ids : null;
+  if (!gens || gens.length > 200 || !gens.every((g) => typeof g === "string" && UUID_RE.test(g))) return { error: "invalid_fitment", status: 400 };
+  const pid = encodeURIComponent(body.product_id);
+  await sb(env, `product_fitment?product_id=eq.${pid}`, { method: "DELETE", headers: { prefer: "return=minimal" } });
+  if (gens.length) {
+    const rows = [...new Set(gens)].map((generation_id) => ({ product_id: body.product_id, generation_id }));
+    await sb(env, "product_fitment", { method: "POST", body: JSON.stringify(rows), headers: { prefer: "return=minimal" } });
+  }
+  return { ok: true };
 }
 
 async function uploadPhoto(env, formData) {
@@ -184,6 +226,13 @@ export async function handleAdmin(request, env, action) {
 
   try {
     if (action === "me") return json({ ok: true });
+    if (action === "catalog/tree") return json({ ok: true, ...(await catalogTree(env)) });
+    if (action === "brands/create" || action === "models/create" || action === "fitment/set") {
+      const r = action === "brands/create" ? await createBrand(env, body)
+        : action === "models/create" ? await createModel(env, body)
+        : await setFitment(env, body);
+      return r.error ? json({ error: r.error }, r.status) : json(r);
+    }
     if (action === "products/list") return json({ ok: true, products: await listProducts(env) });
     if (action === "products/update") {
       const r = await updateProduct(env, body);

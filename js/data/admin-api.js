@@ -68,3 +68,19 @@ export function setMainPhoto(productId, photoId) {
 export function deletePhoto(photoId) {
   return call("photos/delete", { photo_id: photoId });
 }
+
+export function getCatalogTree() {
+  return call("catalog/tree");
+}
+
+export function createBrand(name) {
+  return call("brands/create", { name });
+}
+
+export function createModel(brandId, name) {
+  return call("models/create", { brand_id: brandId, name });
+}
+
+export function setFitment(productId, generationIds) {
+  return call("fitment/set", { product_id: productId, generation_ids: generationIds });
+}
