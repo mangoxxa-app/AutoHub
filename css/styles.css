@@ -339,6 +339,24 @@ body.theme-light .bottom-nav a { color: var(--light-muted); }
   border: 1px solid rgba(255, 122, 26, 0.45);
 }
 
+/* Форма заявки на главной */
+.lead-form { display: grid; gap: 10px; }
+.lead-form input,
+.lead-form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(127, 127, 140, 0.3);
+  background: var(--dark-bg);
+  color: var(--dark-text);
+  font: inherit;
+  font-size: 16px; /* 16px — чтобы iPhone не увеличивал поле при фокусе */
+}
+.lead-form textarea { resize: vertical; min-height: 84px; }
+.lead-form .btn { width: 100%; margin-top: 4px; }
+.lead-form .btn:disabled { opacity: 0.5; }
+.lead-status { margin: 0; min-height: 1.2em; font-size: 14px; color: var(--dark-muted); }
+
 /* Адаптация под iPhone: без масштабирования текста Safari и без «резинки» по бокам */
 html { -webkit-text-size-adjust: 100%; overscroll-behavior-x: none; }
 img { max-width: 100%; height: auto; display: block; }
