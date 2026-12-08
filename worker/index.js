@@ -76,8 +76,10 @@ async function handleLead(request, env) {
   }
 
   // Личность клиента берётся только из подписанного initData, а не из тела запроса
+  if (!env.BOT_TOKEN) return json({ error: "config" }, 500);
+  if (!body.initData) return json({ error: "no_init" }, 401);
   const session = await verifyInitData(body.initData, env.BOT_TOKEN);
-  if (!session) return json({ error: "auth" }, 401);
+  if (!session) return json({ error: "bad_sign" }, 401);
 
   const check = validateLead(body);
   if (check.error) return json({ error: `invalid_${check.error}` }, 400);
