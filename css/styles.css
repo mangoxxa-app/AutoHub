@@ -256,6 +256,15 @@ body.theme-light .bottom-nav a { color: var(--light-muted); }
   font-size: 16px;
   line-height: 1.2;
 }
+.cat-tile__title strong { display: block; font-size: 16px; }
+.cat-tile__note {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 400;
+  color: rgba(244, 244, 246, 0.8);
+  line-height: 1.3;
+}
 
 /* Панели (подбор, популярные товары) */
 .panel {

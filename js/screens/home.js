@@ -26,7 +26,10 @@ function categoriesBlock(categories) {
       ${categories.map((c) => `
         <a class="cat-tile" href="#catalog" aria-label="${escapeHtml(c.title)}">
           ${categoryArt(c)}
-          <span class="cat-tile__title">${escapeHtml(c.title)}</span>
+          <span class="cat-tile__title">
+            <strong>${escapeHtml(c.title)}</strong>
+            ${c.note ? `<small class="cat-tile__note">${escapeHtml(c.note)}</small>` : ""}
+          </span>
         </a>`).join("")}
     </div>`;
 }
