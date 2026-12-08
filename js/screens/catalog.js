@@ -1,5 +1,5 @@
-// Каталог: категории, список товаров и карточка товара. Данные только через repository.js.
-// Выбор категории и товара хранится в памяти экрана (без смены адреса), чтобы не менять роутер.
+// Каталог: категории, марки, кузова BMW, список товаров и карточка с формой заявки.
+// Данные только через repository.js. Выбор хранится в памяти экрана (без смены адреса).
 
 import {
   getCategories,
@@ -9,8 +9,28 @@ import {
   productPhotoUrl,
 } from "../data/repository.js";
 import { escapeHtml } from "../core/dom.js";
+import { getWebApp } from "../core/telegram.js";
 
-const state = { categoryId: null, productId: null, series: null };
+const LEAD_ENDPOINT = "/api/lead";
+const BRAND_ORDER = ["BMW", "Audi", "Mercedes-Benz"];
+const SERIES_ORDER = ["E", "F", "G", "U", "Другие"];
+
+const state = {
+  categoryId: null,
+  brand: null,
+  series: null,
+  productId: null,
+  productTitle: null,
+};
+
+const leadMessages = {
+  invalid_contact: "Укажите телефон или @username (от 3 символов).",
+  no_init: "Telegram не передал данные входа. Закройте приложение и откройте его снова кнопкой бота.",
+  bad_sign: "Сервер не подтвердил вход в Telegram. Сообщите разработчику: код bad_sign.",
+  config: "Сервер не настроен: не добавлен токен бота. Сообщите разработчику: код config.",
+  save_failed: "Не удалось сохранить заявку. Попробуйте ещё раз позже.",
+  network: "Нет связи с сервером. Проверьте интернет и попробуйте снова.",
+};
 
 function priceLabel(p) {
   return p.price_type === "fixed"
@@ -22,18 +42,48 @@ function stockLabel(p) {
   return p.stock_status === "in_stock" ? "В наличии" : "Под заказ";
 }
 
-function chips(categories) {
+function chip(active, attrs, label) {
+  return `<button class="chip ${active ? "chip--active" : ""}" ${attrs}>${escapeHtml(label)}</button>`;
+}
+
+function categoryChips(categories) {
   return `
     <div class="chips" role="tablist">
-      <button class="chip ${state.categoryId === null ? "chip--active" : ""}" data-cat="">Все</button>
-      ${categories.map((c) => `
-        <button class="chip ${state.categoryId === c.id ? "chip--active" : ""}" data-cat="${escapeHtml(c.id)}">${escapeHtml(c.title)}</button>`).join("")}
+      ${chip(state.categoryId === null, 'data-cat=""', "Все")}
+      ${categories.map((c) => chip(state.categoryId === c.id, `data-cat="${escapeHtml(c.id)}"`, c.title)).join("")}
+    </div>`;
+}
+
+function brandChips(products) {
+  const found = new Set(products.flatMap((p) => p.brands));
+  const list = [
+    ...BRAND_ORDER.filter((b) => found.has(b)),
+    ...[...found].filter((b) => !BRAND_ORDER.includes(b)).sort(),
+  ];
+  if (!list.length) return "";
+  return `
+    <div class="chips chips--sub" role="tablist">
+      ${chip(state.brand === null, 'data-brand=""', "Все марки")}
+      ${list.map((b) => chip(state.brand === b, `data-brand="${escapeHtml(b)}"`, b)).join("")}
+    </div>`;
+}
+
+// Кузова показываем только для BMW
+function seriesChips(products) {
+  if (state.brand !== "BMW") return "";
+  const found = new Set(products.flatMap((p) => p.series));
+  const list = SERIES_ORDER.filter((s) => found.has(s));
+  if (!list.length) return "";
+  return `
+    <div class="chips chips--sub" role="tablist">
+      ${chip(state.series === null, 'data-series=""', "Все кузова")}
+      ${list.map((s) => chip(state.series === s, `data-series="${escapeHtml(s)}"`, s)).join("")}
     </div>`;
 }
 
 function productGrid(products) {
   if (!products.length) {
-    return `<p class="muted">В этой категории товаров пока нет. Они появятся после заполнения каталога.</p>`;
+    return `<p class="muted">Товаров по этим фильтрам пока нет. Они появятся после заполнения каталога.</p>`;
   }
   return `
     <div class="grid-products">
@@ -46,6 +96,25 @@ function productGrid(products) {
     </div>`;
 }
 
+function leadForm() {
+  return `
+    <section class="panel">
+      <h2 class="panel__title">Оставить заявку на этот товар</h2>
+      <form class="lead-form" data-lead-form novalidate>
+        <label class="field">
+          <span>Телефон или @username</span>
+          <input name="contact" type="text" autocomplete="off" maxlength="100" required>
+        </label>
+        <label class="field">
+          <span>Комментарий (необязательно)</span>
+          <textarea name="comment" rows="3" maxlength="500"></textarea>
+        </label>
+        <button class="btn" type="submit">Отправить заявку</button>
+        <p class="lead-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>`;
+}
+
 function productView(product, images) {
   const gallery = images.length
     ? images.map((img) => `<img src="${escapeHtml(productPhotoUrl(img.storage_path))}" alt="${escapeHtml(product.title)}" loading="lazy">`).join("")
@@ -56,41 +125,30 @@ function productView(product, images) {
     <div class="gallery">${gallery}</div>
     <p class="price-line"><strong>${priceLabel(product)}</strong> <span class="muted">· ${stockLabel(product)}</span></p>
     ${product.description ? `<p>${escapeHtml(product.description)}</p>` : ""}
-    <a class="btn" href="#home">Оставить заявку</a>
-    <p class="muted small">Заявка уходит менеджеру с общей формой на главной.</p>`;
-}
-
-const SERIES_ORDER = ["E", "F", "G", "U", "Другие"];
-
-function seriesChips(products) {
-  const found = new Set(products.flatMap((p) => p.series));
-  const list = SERIES_ORDER.filter((s) => found.has(s));
-  if (!list.length) return "";
-  return `
-    <div class="chips chips--sub" role="tablist">
-      <button class="chip ${state.series === null ? "chip--active" : ""}" data-series="">Все кузова</button>
-      ${list.map((s) => `
-        <button class="chip ${state.series === s ? "chip--active" : ""}" data-series="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join("")}
-    </div>`;
+    ${leadForm()}`;
 }
 
 async function listView(categories) {
   const all = await getProductsWithSeries({ categoryId: state.categoryId });
-  const products = state.series ? all.filter((p) => p.series.includes(state.series)) : all;
+  let products = all;
+  if (state.brand) products = products.filter((p) => p.brands.includes(state.brand));
+  if (state.brand === "BMW" && state.series) products = products.filter((p) => p.series.includes(state.series));
   return `
     <h1>Каталог</h1>
-    ${chips(categories)}
+    ${categoryChips(categories)}
+    ${brandChips(all)}
     ${seriesChips(all)}
     ${productGrid(products)}`;
 }
 
 export default {
-  theme: "light",
+  theme: "dark",
 
   async render() {
     if (state.productId) {
       const product = await getProduct(state.productId);
       if (product) {
+        state.productTitle = product.title;
         const images = await getProductImages(product.id);
         return productView(product, images);
       }
@@ -101,16 +159,23 @@ export default {
   },
 
   async mount(root) {
-    // Обработчик вешаем один раз: outlet остаётся тем же элементом между переходами
+    // Обработчики вешаем один раз: outlet остаётся тем же элементом между переходами
     if (root.dataset.catalogWired) return;
     root.dataset.catalogWired = "1";
+
     root.addEventListener("click", (event) => {
       const cat = event.target.closest("[data-cat]");
+      const brand = event.target.closest("[data-brand]");
+      const series = event.target.closest("[data-series]");
       const prod = event.target.closest("[data-product]");
       const back = event.target.closest("[data-back]");
-      const series = event.target.closest("[data-series]");
       if (cat) {
         state.categoryId = cat.dataset.cat || null;
+        state.brand = null;
+        state.series = null;
+        this.refresh(root);
+      } else if (brand) {
+        state.brand = brand.dataset.brand || null;
         state.series = null;
         this.refresh(root);
       } else if (series) {
@@ -122,6 +187,46 @@ export default {
       } else if (back) {
         state.productId = null;
         this.refresh(root);
+      }
+    });
+
+    // Заявка на товар: остаёмся в карточке, без перехода на главную
+    root.addEventListener("submit", async (event) => {
+      const form = event.target.closest("[data-lead-form]");
+      if (!form) return;
+      event.preventDefault();
+      const status = form.querySelector(".lead-status");
+      const submit = form.querySelector("button[type=submit]");
+      const contact = form.elements.contact.value.trim();
+      if (contact.length < 3) {
+        status.textContent = leadMessages.invalid_contact;
+        return;
+      }
+      submit.disabled = true;
+      status.textContent = "Отправляем…";
+      try {
+        const res = await fetch(LEAD_ENDPOINT, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            initData: getWebApp()?.initData || "",
+            contact,
+            comment: form.elements.comment.value.trim(),
+            product_id: state.productId,
+            product_title: state.productTitle,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          status.textContent = "Заявка отправлена. Менеджер свяжется с вами.";
+          form.reset();
+        } else {
+          status.textContent = leadMessages[data.error] || leadMessages.save_failed;
+        }
+      } catch {
+        status.textContent = leadMessages.network;
+      } finally {
+        submit.disabled = false;
       }
     });
   },

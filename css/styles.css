@@ -408,3 +408,19 @@ img { max-width: 100%; height: auto; display: block; }
 .small { font-size: 12px; }
 .chips--sub { padding-top: 0; }
 .chips--sub .chip { font-size: 13px; padding: 7px 12px; }
+
+/* Каталог в тёмной теме (как главная): карточки и чипы тёмные, акцент оранжевый */
+.chip {
+  background: var(--dark-card);
+  color: var(--dark-text);
+  border-color: rgba(127, 127, 140, 0.3);
+}
+.chip--active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.item-card {
+  background: var(--dark-card);
+  color: var(--dark-text);
+  border: 1px solid rgba(255, 122, 26, 0.12);
+  box-shadow: none;
+}
+.item-card__art { background: #1f1f27; }
+.gallery img { background: #1f1f27; }
