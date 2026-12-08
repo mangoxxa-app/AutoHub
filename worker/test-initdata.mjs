@@ -1,0 +1,13 @@
+import { verifyInitData, buildInitData } from "./initdata.js";
+const token = "123456:TEST_TOKEN_ONLY_FOR_LOCAL_TEST";
+const now = Date.now();
+const fields = { auth_date: String(Math.floor(now / 1000)), query_id: "AAH", user: JSON.stringify({ id: 42, first_name: "Test" }) };
+const good = await buildInitData(fields, token);
+const ok = await verifyInitData(good, token, { nowMs: now });
+console.log("valid signature:", ok && ok.user.id === 42 ? "PASS" : "FAIL");
+const tampered = good.replace("Test", "Evil");
+console.log("tampered user:", (await verifyInitData(tampered, token, { nowMs: now })) === null ? "PASS (rejected)" : "FAIL");
+console.log("wrong token:", (await verifyInitData(good, "999:other", { nowMs: now })) === null ? "PASS (rejected)" : "FAIL");
+const old = await verifyInitData(good, token, { nowMs: now + 2 * 86400 * 1000 });
+console.log("expired:", old === null ? "PASS (rejected)" : "FAIL");
+console.log("missing hash:", (await verifyInitData("auth_date=1", token)) === null ? "PASS (rejected)" : "FAIL");
