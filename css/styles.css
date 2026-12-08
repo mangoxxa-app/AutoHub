@@ -480,3 +480,37 @@ img { max-width: 100%; height: auto; display: block; }
 .how__steps li span { font-size: 13px; }
 
 img.item-card__art { object-fit: cover; width: 100%; }
+
+/* Админка менеджера */
+.adm-notice { margin: 8px 0; padding: 10px 12px; border-radius: var(--radius); font-size: 14px; background: rgba(255,255,255,0.06); }
+.adm-notice--ok { background: rgba(60, 180, 100, 0.15); }
+.adm-notice--error { background: rgba(255, 80, 80, 0.15); }
+.adm-new { margin: 12px 0; }
+.adm-new > summary { list-style: none; cursor: pointer; text-align: center; }
+.adm-new > summary::-webkit-details-marker { display: none; }
+.adm-new[open] > summary { margin-bottom: 12px; }
+.adm-tools { display: grid; gap: 8px; margin: 12px 0; }
+.adm-search { width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: var(--radius); border: 1px solid rgba(127,127,140,0.3); background: #15151c; color: inherit; font: inherit; }
+.adm-check { font-size: 14px; color: var(--dark-muted); display: flex; gap: 8px; align-items: center; }
+.adm-card { border: 1px solid rgba(255,122,26,0.15); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; background: #15151c; display: grid; gap: 10px; }
+.adm-card--off { opacity: 0.7; }
+.adm-card__head { display: flex; gap: 12px; align-items: center; }
+.adm-card__meta { display: grid; gap: 4px; min-width: 0; }
+.adm-thumb { width: 72px; height: 72px; flex: 0 0 72px; object-fit: cover; border-radius: 10px; background: #1f1f27; }
+.adm-thumb--empty { display: grid; place-items: center; font-size: 11px; color: var(--dark-muted); }
+.adm-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+.adm-badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(127,127,140,0.4); color: var(--dark-muted); }
+.adm-badge--off { border-color: rgba(255,80,80,0.6); color: #ff8080; }
+.adm-row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.adm-field { display: grid; gap: 4px; font-size: 12px; color: var(--dark-muted); }
+.adm-field input { padding: 9px 10px; border-radius: 10px; border: 1px solid rgba(127,127,140,0.3); background: #0f0f15; color: inherit; font: inherit; width: 140px; }
+.btn--small { width: auto; padding: 10px 14px; font-size: 14px; }
+.adm-photos { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.adm-photo { flex: 0 0 96px; display: grid; gap: 4px; }
+.adm-photo img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; background: #1f1f27; }
+.adm-photo--main img { outline: 2px solid var(--accent); }
+.adm-photo__actions { display: grid; gap: 2px; font-size: 11px; }
+.link-btn { border: 0; background: none; color: var(--accent); font: inherit; font-size: 11px; padding: 0; text-align: left; cursor: pointer; }
+.link-btn--danger { color: #ff8080; }
+.adm-add-photo { flex: 0 0 96px; height: 96px; border: 1px dashed rgba(255,122,26,0.5); border-radius: 10px; display: grid; place-items: center; text-align: center; font-size: 12px; color: var(--accent); cursor: pointer; position: relative; overflow: hidden; }
+.adm-add-photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }

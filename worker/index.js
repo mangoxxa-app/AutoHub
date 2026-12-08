@@ -3,10 +3,11 @@
 // Секреты (только в настройках Cloudflare, не в коде):
 //   BOT_TOKEN            — токен отдельного бота AUTO HUB
 //   SUPABASE_SECRET_KEY  — секретный ключ Supabase (записи заявок, только на сервере)
-//   MANAGER_CHAT_ID      — Telegram ID менеджера (получает заявки)
+//   MANAGER_CHAT_ID      — Telegram ID менеджера (получает заявки, имеет доступ к админке)
 // Публичные значения: SUPABASE_URL (как в js/core/config.js)
 
 import { verifyInitData } from "./initdata.js";
+import { handleAdmin } from "./admin.js";
 
 const SUPABASE_URL = "https://ysuxvoltsmxyzynwpylo.supabase.co";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -114,6 +115,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/lead") return handleLead(request, env);
+    if (url.pathname.startsWith("/api/admin/")) return handleAdmin(request, env, url.pathname.slice("/api/admin/".length));
     if (url.pathname.startsWith("/api/")) return json({ error: "not_found" }, 404);
     return env.ASSETS.fetch(request);
   },

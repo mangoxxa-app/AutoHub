@@ -1,0 +1,313 @@
+// Админка менеджера: товары, цены, видимость, фото, новый товар.
+// Экран доступен всем по адресу #admin, но данные отдаёт только сервер менеджеру.
+// Чтение и запись — через admin-api.js (сервер проверяет подпись Telegram).
+
+import { getCategories, productPhotoUrl } from "../data/repository.js";
+import {
+  AdminError,
+  createProduct,
+  deletePhoto,
+  isManager,
+  listAdminProducts,
+  setMainPhoto,
+  updateProduct,
+  uploadPhoto,
+} from "../data/admin-api.js";
+import { escapeHtml } from "../core/dom.js";
+
+const state = {
+  query: "",
+  onlyHidden: false,
+  notice: "",
+  noticeKind: "",
+  cache: null, // { products, categories } — поиск и фильтр работают без запросов к серверу
+};
+
+const messages = {
+  forbidden: "Нет доступа: этот раздел только для менеджера.",
+  no_init: "Откройте приложение кнопкой бота в Telegram.",
+  bad_sign: "Telegram не подтвердил вход. Закройте приложение и откройте снова.",
+  config: "Сервер не настроен. Сообщите разработчику: код config.",
+  invalid_price: "Цена должна быть числом от 0 до 999999.",
+  invalid_title: "Название: от 3 до 200 символов.",
+  invalid_sku: "Код товара: 2–40 символов, латиница, цифры и дефис.",
+  invalid_category_id: "Выберите категорию.",
+  invalid_description: "Описание слишком длинное (до 2000 символов).",
+  invalid_is_visible: "Некорректное значение видимости.",
+  file_type: "Фото должно быть JPG, PNG или WebP.",
+  file_size: "Фото больше 5 МБ. Уменьшите его и попробуйте снова.",
+  file: "Выберите файл фото.",
+  save_failed: "Не удалось сохранить. Попробуйте ещё раз.",
+  not_found: "Товар не найден — возможно, его уже удалили.",
+  network: "Нет связи с сервером. Проверьте интернет.",
+};
+
+function errorText(error) {
+  if (error instanceof AdminError) return messages[error.code] || messages.save_failed;
+  return messages.network;
+}
+
+function money(p) {
+  return p.price_type === "fixed" ? `${Number(p.price)} ${escapeHtml(p.currency)}` : "По запросу";
+}
+
+function mainPhoto(p) {
+  return p.product_images?.[0] ?? null;
+}
+
+function noticeBlock() {
+  if (!state.notice) return "";
+  return `<p class="adm-notice adm-notice--${state.noticeKind}" role="status">${escapeHtml(state.notice)}</p>`;
+}
+
+function productCard(p, categories) {
+  const main = mainPhoto(p);
+  const photos = p.product_images || [];
+  const cat = categories.find((c) => c.id === p.category_id);
+  const badges = [
+    p.is_visible ? "" : `<span class="adm-badge adm-badge--off">Скрыт</span>`,
+    p.stock_status === "in_stock" ? "" : `<span class="adm-badge">Под заказ</span>`,
+  ].join("");
+  return `
+    <article class="adm-card ${p.is_visible ? "" : "adm-card--off"}" data-product="${escapeHtml(p.id)}">
+      <div class="adm-card__head">
+        ${main
+          ? `<img class="adm-thumb" src="${escapeHtml(productPhotoUrl(main.storage_path))}" alt="" loading="lazy">`
+          : `<div class="adm-thumb adm-thumb--empty" aria-hidden="true">нет фото</div>`}
+        <div class="adm-card__meta">
+          <strong>${escapeHtml(p.title)}</strong>
+          <small class="muted">${escapeHtml(p.sku)}${cat ? ` · ${escapeHtml(cat.title)}` : ""}</small>
+          <div class="adm-badges">${badges}</div>
+        </div>
+      </div>
+
+      <div class="adm-row">
+        <label class="adm-field adm-field--price">
+          <span>Цена, BYN</span>
+          <input type="number" min="0" step="1" inputmode="numeric" value="${escapeHtml(p.price ?? "")}" data-price-input="${escapeHtml(p.id)}">
+        </label>
+        <button class="btn btn--small" type="button" data-save-price="${escapeHtml(p.id)}">Сохранить цену</button>
+      </div>
+      <p class="muted small">Сейчас: ${money(p)}</p>
+
+      <div class="adm-row">
+        <button class="btn btn--ghost btn--small" type="button" data-toggle="${escapeHtml(p.id)}" data-visible="${p.is_visible ? "1" : "0"}">
+          ${p.is_visible ? "Скрыть из каталога" : "Показать в каталоге"}
+        </button>
+      </div>
+
+      <div class="adm-photos">
+        ${photos.map((ph) => `
+          <div class="adm-photo ${ph.is_main ? "adm-photo--main" : ""}">
+            <img src="${escapeHtml(productPhotoUrl(ph.storage_path))}" alt="" loading="lazy">
+            <div class="adm-photo__actions">
+              ${ph.is_main
+                ? `<span class="adm-badge">Главное</span>`
+                : `<button type="button" class="link-btn" data-main="${escapeHtml(ph.id)}" data-product-id="${escapeHtml(p.id)}">Сделать главным</button>`}
+              <button type="button" class="link-btn link-btn--danger" data-delete="${escapeHtml(ph.id)}">Удалить</button>
+            </div>
+          </div>`).join("")}
+        <label class="adm-add-photo">
+          <input type="file" accept="image/jpeg,image/png,image/webp" data-photo-for="${escapeHtml(p.id)}">
+          <span>+ Добавить фото</span>
+        </label>
+      </div>
+    </article>`;
+}
+
+function newProductForm(categories) {
+  const options = categories.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.title)}</option>`).join("");
+  return `
+    <details class="adm-new">
+      <summary class="btn btn--small">+ Новый товар</summary>
+      <form class="lead-form" data-new-product novalidate>
+        <label class="field"><span>Название</span><input name="title" maxlength="200" required></label>
+        <label class="field"><span>Код товара (SKU)</span><input name="sku" maxlength="40" placeholder="STW-M3-BLK" required></label>
+        <label class="field"><span>Категория</span>
+          <select name="category_id" required><option value="">Выберите</option>${options}</select>
+        </label>
+        <label class="field"><span>Цена, BYN</span><input name="price" type="number" min="0" step="1" inputmode="numeric" required></label>
+        <label class="field"><span>Наличие</span>
+          <select name="stock_status"><option value="on_order">Под заказ</option><option value="in_stock">В наличии</option></select>
+        </label>
+        <label class="field"><span>Описание (необязательно)</span><textarea name="description" rows="3" maxlength="2000"></textarea></label>
+        <button class="btn" type="submit">Создать товар</button>
+        <p class="lead-status" data-new-status role="status" aria-live="polite"></p>
+      </form>
+    </details>`;
+}
+
+function filtered(products) {
+  const q = state.query.trim().toLowerCase();
+  return products.filter((p) => {
+    if (state.onlyHidden && p.is_visible) return false;
+    if (!q) return true;
+    return p.title.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q);
+  });
+}
+
+function listHtml() {
+  const { products, categories } = state.cache;
+  const list = filtered(products);
+  return list.length
+    ? list.map((p) => productCard(p, categories)).join("")
+    : `<p class="muted">Товаров по этому фильтру нет.</p>`;
+}
+
+async function page() {
+  if (!(await isManager())) {
+    return `<h1>Управление</h1><p class="muted">${messages.forbidden}</p>`;
+  }
+  const [products, categories] = await Promise.all([listAdminProducts(), getCategories()]);
+  state.cache = { products, categories };
+  const hidden = products.filter((p) => !p.is_visible).length;
+  return `
+    <h1>Управление каталогом</h1>
+    <p class="muted small">Всего товаров: ${products.length} · скрыто: ${hidden}</p>
+    ${noticeBlock()}
+    ${newProductForm(categories)}
+    <div class="adm-tools">
+      <input class="adm-search" type="search" placeholder="Поиск по названию или коду" value="${escapeHtml(state.query)}" data-search>
+      <label class="adm-check"><input type="checkbox" data-only-hidden ${state.onlyHidden ? "checked" : ""}> Только скрытые</label>
+    </div>
+    <div class="adm-list">${listHtml()}</div>`;
+}
+
+function setNotice(kind, text) {
+  state.notice = text;
+  state.noticeKind = kind;
+}
+
+export default {
+  theme: "dark",
+
+  async render() {
+    try {
+      return await page();
+    } catch (error) {
+      console.error(error);
+      return `<h1>Управление</h1><p class="muted">${errorText(error)}</p>`;
+    }
+  },
+
+  async mount(root) {
+    if (root.dataset.adminWired) return;
+    root.dataset.adminWired = "1";
+
+    const refresh = async () => {
+      root.innerHTML = await this.render();
+      window.scrollTo(0, 0);
+    };
+
+    // Поиск: перерисовываем только список из кеша, без запросов и без потери фокуса
+    root.addEventListener("input", (event) => {
+      if (event.target.matches("[data-search]") && state.cache) {
+        state.query = event.target.value;
+        root.querySelector(".adm-list").innerHTML = listHtml();
+      }
+    });
+
+    root.addEventListener("change", async (event) => {
+      const t = event.target;
+      if (t.matches("[data-only-hidden]")) {
+        state.onlyHidden = t.checked;
+        root.querySelector(".adm-list").innerHTML = listHtml();
+        return;
+      }
+      if (t.matches("[data-photo-for]") && t.files?.[0]) {
+        const file = t.files[0];
+        setNotice("info", "Загружаем фото…");
+        await refresh();
+        try {
+          await uploadPhoto(t.dataset.photoFor, file);
+          setNotice("ok", "Фото добавлено");
+        } catch (error) {
+          setNotice("error", errorText(error));
+        }
+        return refresh();
+      }
+    });
+
+    root.addEventListener("click", async (event) => {
+      const btn = event.target.closest("button");
+      if (!btn) return;
+
+      if (btn.dataset.savePrice) {
+        const input = root.querySelector(`[data-price-input="${btn.dataset.savePrice}"]`);
+        const price = Number(input.value);
+        if (input.value === "" || !(price >= 0 && price < 1e6)) {
+          setNotice("error", messages.invalid_price);
+          return refresh();
+        }
+        try {
+          await updateProduct(btn.dataset.savePrice, { price });
+          setNotice("ok", "Цена сохранена");
+        } catch (error) {
+          setNotice("error", errorText(error));
+        }
+        return refresh();
+      }
+
+      if (btn.dataset.toggle) {
+        const visible = btn.dataset.visible !== "1";
+        try {
+          await updateProduct(btn.dataset.toggle, { is_visible: visible });
+          setNotice("ok", visible ? "Товар показан в каталоге" : "Товар скрыт из каталога");
+        } catch (error) {
+          setNotice("error", errorText(error));
+        }
+        return refresh();
+      }
+
+      if (btn.dataset.main) {
+        try {
+          await setMainPhoto(btn.dataset.productId, btn.dataset.main);
+          setNotice("ok", "Главное фото обновлено");
+        } catch (error) {
+          setNotice("error", errorText(error));
+        }
+        return refresh();
+      }
+
+      if (btn.dataset.delete) {
+        if (!confirm("Удалить это фото?")) return;
+        try {
+          await deletePhoto(btn.dataset.delete);
+          setNotice("ok", "Фото удалено");
+        } catch (error) {
+          setNotice("error", errorText(error));
+        }
+        return refresh();
+      }
+    });
+
+    root.addEventListener("submit", async (event) => {
+      const form = event.target.closest("[data-new-product]");
+      if (!form) return;
+      event.preventDefault();
+      const status = form.querySelector("[data-new-status]");
+      const f = form.elements;
+      const fields = {
+        title: f.title.value.trim(),
+        sku: f.sku.value.trim(),
+        category_id: f.category_id.value,
+        price: f.price.value === "" ? NaN : Number(f.price.value),
+        stock_status: f.stock_status.value,
+        description: f.description.value.trim() || null,
+      };
+      if (fields.title.length < 3) return (status.textContent = messages.invalid_title);
+      if (!/^[A-Za-z0-9-]{2,40}$/.test(fields.sku)) return (status.textContent = messages.invalid_sku);
+      if (!fields.category_id) return (status.textContent = messages.invalid_category_id);
+      if (!(fields.price >= 0 && fields.price < 1e6)) return (status.textContent = messages.invalid_price);
+
+      status.textContent = "Создаём…";
+      try {
+        await createProduct(fields);
+        setNotice("ok", "Товар создан. Добавьте фото, если нужно.");
+      } catch (error) {
+        setNotice("error", errorText(error));
+      }
+      return refresh();
+    });
+  },
+};

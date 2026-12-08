@@ -6,8 +6,10 @@ import home from "./screens/home.js";
 import catalog from "./screens/catalog.js";
 import favorites from "./screens/favorites.js";
 import profile from "./screens/profile.js";
+import admin from "./screens/admin.js";
 
-const routes = { home, catalog, favorites, profile };
+// admin — не в нижнем меню: открывается по ссылке из профиля менеджера
+const routes = { home, catalog, favorites, profile, admin };
 
 initTelegram();
 
