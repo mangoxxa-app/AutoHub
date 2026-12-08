@@ -50,3 +50,33 @@ export async function getPopularProducts(limit = 6) {
     `select=id,title,price,currency,price_type,stock_status&is_visible=eq.true&order=created_at.desc&limit=${Number(limit)}`
   );
 }
+
+// Товары категории (или всех категорий), только видимые, новые сверху.
+export async function getProducts({ categoryId = null, limit = 60 } = {}) {
+  const filter = categoryId ? `&category_id=eq.${encodeURIComponent(categoryId)}` : "";
+  return select(
+    "products",
+    `select=id,title,price,currency,price_type,stock_status,category_id&is_visible=eq.true${filter}&order=created_at.desc&limit=${Number(limit)}`
+  );
+}
+
+// Карточка товара: описание и совместимость — отдельными запросами.
+export async function getProduct(id) {
+  const rows = await select(
+    "products",
+    `select=id,title,description,price,currency,price_type,stock_status,category_id&id=eq.${encodeURIComponent(id)}&is_visible=eq.true&limit=1`
+  );
+  return rows[0] ?? null;
+}
+
+// Фото товара: главное — первым. Ссылка на публичный бакет product-photos.
+export async function getProductImages(productId) {
+  return select(
+    "product_images",
+    `select=storage_path,is_main,sort_order&product_id=eq.${encodeURIComponent(productId)}&order=is_main.desc,sort_order.asc`
+  );
+}
+
+export function productPhotoUrl(storagePath) {
+  return `${SUPABASE_URL}/storage/v1/object/public/product-photos/${storagePath}`;
+}
