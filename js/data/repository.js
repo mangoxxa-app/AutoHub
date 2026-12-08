@@ -77,7 +77,9 @@ export async function getProductImages(productId) {
   );
 }
 
+// Путь начинается с «/» — файл лежит на сайте (assets/img); иначе — публичный бакет Supabase.
 export function productPhotoUrl(storagePath) {
+  if (storagePath.startsWith("/") || storagePath.startsWith("http")) return storagePath;
   return `${SUPABASE_URL}/storage/v1/object/public/product-photos/${storagePath}`;
 }
 
