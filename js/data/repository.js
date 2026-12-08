@@ -80,3 +80,22 @@ export async function getProductImages(productId) {
 export function productPhotoUrl(storagePath) {
   return `${SUPABASE_URL}/storage/v1/object/public/product-photos/${storagePath}`;
 }
+
+// Кузов по названию модели: «E90» → «E», «F10» → «F», «7 серия» → «Другие».
+export function seriesOf(modelName) {
+  const m = /^([EFGU])\d/i.exec(String(modelName ?? ""));
+  return m ? m[1].toUpperCase() : "Другие";
+}
+
+// Товары с группами кузовов (по совместимости). Нужно для вкладок E / F / G / U.
+export async function getProductsWithSeries({ categoryId = null, limit = 200 } = {}) {
+  const filter = categoryId ? `&category_id=eq.${encodeURIComponent(categoryId)}` : "";
+  const rows = await select(
+    "products",
+    `select=id,title,price,currency,price_type,stock_status,category_id,product_fitment(generation:generations(model:models(name)))&is_visible=eq.true${filter}&order=created_at.desc&limit=${Number(limit)}`
+  );
+  return rows.map((p) => {
+    const names = (p.product_fitment || []).map((f) => f.generation?.model?.name).filter(Boolean);
+    return { ...p, series: [...new Set(names.map(seriesOf))] };
+  });
+}

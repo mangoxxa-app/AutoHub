@@ -3,14 +3,14 @@
 
 import {
   getCategories,
-  getProducts,
+  getProductsWithSeries,
   getProduct,
   getProductImages,
   productPhotoUrl,
 } from "../data/repository.js";
 import { escapeHtml } from "../core/dom.js";
 
-const state = { categoryId: null, productId: null };
+const state = { categoryId: null, productId: null, series: null };
 
 function priceLabel(p) {
   return p.price_type === "fixed"
@@ -60,11 +60,27 @@ function productView(product, images) {
     <p class="muted small">Заявка уходит менеджеру с общей формой на главной.</p>`;
 }
 
+const SERIES_ORDER = ["E", "F", "G", "U", "Другие"];
+
+function seriesChips(products) {
+  const found = new Set(products.flatMap((p) => p.series));
+  const list = SERIES_ORDER.filter((s) => found.has(s));
+  if (!list.length) return "";
+  return `
+    <div class="chips chips--sub" role="tablist">
+      <button class="chip ${state.series === null ? "chip--active" : ""}" data-series="">Все кузова</button>
+      ${list.map((s) => `
+        <button class="chip ${state.series === s ? "chip--active" : ""}" data-series="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join("")}
+    </div>`;
+}
+
 async function listView(categories) {
-  const products = await getProducts({ categoryId: state.categoryId });
+  const all = await getProductsWithSeries({ categoryId: state.categoryId });
+  const products = state.series ? all.filter((p) => p.series.includes(state.series)) : all;
   return `
     <h1>Каталог</h1>
     ${chips(categories)}
+    ${seriesChips(all)}
     ${productGrid(products)}`;
 }
 
@@ -92,8 +108,13 @@ export default {
       const cat = event.target.closest("[data-cat]");
       const prod = event.target.closest("[data-product]");
       const back = event.target.closest("[data-back]");
+      const series = event.target.closest("[data-series]");
       if (cat) {
         state.categoryId = cat.dataset.cat || null;
+        state.series = null;
+        this.refresh(root);
+      } else if (series) {
+        state.series = series.dataset.series || null;
         this.refresh(root);
       } else if (prod) {
         state.productId = prod.dataset.product;
