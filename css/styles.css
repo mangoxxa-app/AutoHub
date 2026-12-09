@@ -736,3 +736,12 @@ strong { font-weight: 700; }
 .hero--car .hero__mark { font-size: 64px; top: 20%; left: 20px; color: rgba(255, 255, 255, 0.08); }
 .hero--car .hero__mark span { color: rgba(255, 122, 26, 0.22); }
 .hero--car { min-height: 66svh; }
+
+/* Баннер с фото (снимок пользователя): фото на весь экран, снизу затемнение под текст */
+.hero--car {
+  background:
+    linear-gradient(180deg, rgba(10, 10, 12, 0.05) 30%, rgba(10, 10, 12, 0.75) 72%, #0a0a0c 100%),
+    url('/assets/img/hero-banner.webp') center / cover no-repeat,
+    #0a0a0c;
+}
+.hero__mark { display: none; }
