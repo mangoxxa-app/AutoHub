@@ -107,8 +107,10 @@ export function seriesOf(modelName) {
 }
 
 // Товары с группами кузовов (по совместимости). Нужно для вкладок E / F / G / U.
-export async function getProductsWithSeries({ categoryId = null, limit = 200 } = {}) {
-  const filter = categoryId ? `&category_id=eq.${encodeURIComponent(categoryId)}` : "";
+export async function getProductsWithSeries({ categoryId = null, ids = null, limit = 200 } = {}) {
+  if (ids && !ids.length) return [];
+  const filter = (categoryId ? `&category_id=eq.${encodeURIComponent(categoryId)}` : "")
+    + (ids ? `&id=in.(${ids.map((id) => encodeURIComponent(id)).join(",")})` : "");
   const rows = await select(
     "products",
     `select=id,title,price,currency,price_type,stock_status,category_id,product_images(storage_path,is_main,sort_order),product_fitment(generation:generations(model:models(name, brand:brands(name))))&is_visible=eq.true${filter}&order=created_at.desc&limit=${Number(limit)}`

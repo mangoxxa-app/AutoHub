@@ -98,7 +98,7 @@ function statusTag(p) {
   return "";
 }
 
-function productCard(p) {
+export function productCard(p) {
   const photo = p.image
     ? `<img class="p-card__photo" src="${escapeHtml(productPhotoUrl(p.image))}" alt="" loading="lazy">`
     : `<span class="p-card__photo p-card__photo--empty" aria-hidden="true"></span>`;
@@ -290,10 +290,8 @@ function updateResults(root) {
   }
 }
 
-export default {
-  theme: "dark",
-
-  async render() {
+// Содержимое экрана каталога (список или карточка товара)
+async function renderContent() {
     if (state.productId) {
       const product = await getProduct(state.productId);
       if (product) {
@@ -310,15 +308,30 @@ export default {
     }
     const categories = await getCategories();
     return listView(categories);
+}
+
+// Открыть карточку товара из другого экрана (избранное)
+export function openProduct(id) {
+  state.productId = id;
+  state.productTitle = null;
+}
+
+export default {
+  theme: "dark",
+
+  async render() {
+    return `<div class="catalog-screen">${await renderContent()}</div>`;
   },
 
   async mount(root) {
-    // Обработчики вешаем один раз: outlet остаётся тем же элементом между переходами
+    // Обработчики вешаем один раз: outlet общий для всех экранов, поэтому проверяем, что событие из каталога
     if (root.dataset.catalogWired) return;
     root.dataset.catalogWired = "1";
+    const inCatalog = (event) => Boolean(event.target.closest?.(".catalog-screen"));
 
     // Счётчик и точки галереи обновляем по прокрутке (scroll не всплывает, нужна фаза capture)
     root.addEventListener("scroll", (event) => {
+      if (!inCatalog(event)) return;
       const track = event.target.closest?.("[data-gal]");
       if (!track) return;
       const slide = Math.round(track.scrollLeft / track.clientWidth);
@@ -329,19 +342,20 @@ export default {
     }, true);
 
     root.addEventListener("input", (event) => {
-      if (event.target.matches?.("[data-search]")) {
+      if (inCatalog(event) && event.target.matches?.("[data-search]")) {
         state.query = event.target.value;
         updateResults(root);
       }
     });
     root.addEventListener("change", (event) => {
-      if (event.target.matches?.("[data-sort]")) {
+      if (inCatalog(event) && event.target.matches?.("[data-sort]")) {
         state.sort = event.target.value;
         updateResults(root);
       }
     });
 
     root.addEventListener("click", (event) => {
+      if (!inCatalog(event)) return;
       if (event.target.closest("[data-instock]")) {
         state.inStock = !state.inStock;
         const btn = event.target.closest("[data-instock]");
