@@ -234,7 +234,9 @@ function applyFilters(all) {
   if (q) list = list.filter((p) => p.title.toLowerCase().includes(q));
   if (state.inStock) list = list.filter((p) => p.stock_status === "in_stock");
   const car = getMyCar();
-  if (state.myCarOnly && car) list = list.filter((p) => p.modelIds?.includes(car.modelId));
+  if (state.myCarOnly && car) {
+    list = list.filter((p) => p.fits?.some((f) => f.family === car.family && (!car.body || f.body === car.body)));
+  }
   if (state.sort === "price-asc" || state.sort === "price-desc") {
     // Товары «По запросу» без цены уходят в конец
     const dir = state.sort === "price-asc" ? 1 : -1;

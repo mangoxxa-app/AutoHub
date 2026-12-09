@@ -5,7 +5,7 @@ const KEY = "autohub:my-car";
 export function getMyCar() {
   try {
     const car = JSON.parse(localStorage.getItem(KEY) || "null");
-    return car && car.modelId && car.brandName && car.modelName ? car : null;
+    return car && car.family && car.brandName ? car : null;
   } catch {
     return null;
   }

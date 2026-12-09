@@ -31,6 +31,21 @@ export async function getBrands() {
   return select("brands", "select=id,name&order=sort_order.asc,name.asc");
 }
 
+// Семейства модели (A4, X1, 5 серия) с кузовами. Кузов — только для BMW (E, F, G, U).
+export async function getFamilies(brandId) {
+  const rows = await select(
+    "models",
+    `select=id,name,family&brand_id=eq.${encodeURIComponent(brandId)}&order=sort_order.asc,name.asc`
+  );
+  const byFamily = new Map();
+  for (const m of rows) {
+    const family = m.family || m.name;
+    if (!byFamily.has(family)) byFamily.set(family, new Set());
+    if (m.name) byFamily.get(family).add(seriesOf(m.name));
+  }
+  return [...byFamily].map(([family, bodies]) => ({ family, bodies: [...bodies].filter((b) => b !== "Другие") }));
+}
+
 export async function getModels(brandId) {
   return select("models", `select=id,name&brand_id=eq.${encodeURIComponent(brandId)}&order=sort_order.asc,name.asc`);
 }
@@ -113,7 +128,7 @@ export async function getProductsWithSeries({ categoryId = null, ids = null, lim
     + (ids ? `&id=in.(${ids.map((id) => encodeURIComponent(id)).join(",")})` : "");
   const rows = await select(
     "products",
-    `select=id,title,price,currency,price_type,stock_status,category_id,product_images(storage_path,is_main,sort_order),product_fitment(generation:generations(model:models(id, name, brand:brands(name))))&is_visible=eq.true${filter}&order=created_at.desc&limit=${Number(limit)}`
+    `select=id,title,price,currency,price_type,stock_status,category_id,product_images(storage_path,is_main,sort_order),product_fitment(generation:generations(model:models(id, name, family, brand:brands(name))))&is_visible=eq.true${filter}&order=created_at.desc&limit=${Number(limit)}`
   );
   return rows.map((p) => {
     const models = (p.product_fitment || []).map((f) => f.generation?.model).filter(Boolean);
@@ -121,8 +136,8 @@ export async function getProductsWithSeries({ categoryId = null, ids = null, lim
     return {
       ...p,
       image: photos[0]?.storage_path ?? null,
-      // Модели, к которым подходит товар (для фильтра «Мой авто»)
-      modelIds: [...new Set(models.map((m) => m.id).filter(Boolean))],
+      // Семейство и кузов, к которым подходит товар (для фильтра «Мой авто»)
+      fits: models.map((m) => ({ family: m.family || m.name, body: m.brand?.name === "BMW" ? seriesOf(m.name) : null })),
       brands: [...new Set(models.map((m) => m.brand?.name).filter(Boolean))],
       series: [...new Set(models.filter((m) => m.brand?.name === "BMW").map((m) => seriesOf(m.name)))],
     };
