@@ -638,3 +638,78 @@ strong { font-weight: 700; }
 /* Второстепенные кнопки: нейтральная граница, оранжевый только у основных действий */
 .btn--ghost { border: 1px solid var(--line); color: var(--text-strong); background: transparent; }
 .bottom-nav a.active::after { top: 2px; }
+
+/* ===== Главная v2: кинематографичный экран и выразительные категории ===== */
+.hero--car {
+  margin: -8px -16px 0;
+  min-height: 78vh;
+  min-height: 78svh;
+  border-radius: 0;
+  padding: 0 20px 36px;
+  background:
+    linear-gradient(180deg, rgba(10, 10, 12, 0.0) 35%, rgba(10, 10, 12, 0.85) 80%, var(--graphite-0) 100%),
+    url('/assets/img/hero-banner.webp') 62% center / cover no-repeat,
+    var(--graphite-0);
+}
+.hero--car::after { display: none; }
+.hero--car .hero__kicker { font-size: 11px; letter-spacing: 0.22em; }
+.hero--car h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; max-width: 12ch; margin-bottom: 12px; }
+.hero--car p { font-size: 15px; color: rgba(255, 255, 255, 0.72); max-width: 30ch; }
+.hero--car .btn { margin-top: 22px; padding: 14px 24px; font-size: 15px; }
+
+.cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.cat-tile {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--graphite-1);
+  border: 1px solid var(--line);
+  color: var(--text-strong);
+  text-decoration: none;
+  transition: transform var(--t-base) var(--ease), border-color var(--t-base) var(--ease);
+}
+.cat-tile--wide { grid-column: 1 / -1; aspect-ratio: 16 / 9; }
+.cat-tile:active { transform: scale(0.98); }
+@media (hover: hover) { .cat-tile:hover { border-color: rgba(255, 122, 26, 0.35); } }
+.cat-tile .cat-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 600ms var(--ease);
+}
+.cat-tile:active .cat-art { transform: scale(1.03); }
+.cat-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 10, 12, 0) 40%, rgba(10, 10, 12, 0.92) 100%);
+}
+.cat-tile__num {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  left: 14px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+}
+.cat-tile__title {
+  position: absolute;
+  z-index: 1;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  display: grid;
+  gap: 2px;
+}
+.cat-tile__title strong { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
+.cat-tile--wide .cat-tile__title strong { font-size: 24px; }
+.cat-tile__note { font-size: 12px; color: rgba(255, 255, 255, 0.7); font-weight: 500; }
+.hero--car { border: 0; outline: 0; }
+.hero--car h1 { max-width: 14ch; text-wrap: balance; }
+.cat-tile__num { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }

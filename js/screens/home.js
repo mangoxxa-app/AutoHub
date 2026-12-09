@@ -6,9 +6,15 @@ import { escapeHtml } from "../core/dom.js";
 
 function categoryArt(category) {
   if (category.image_url) {
-    return `<div class="cat-art" style="background-image:url('${escapeHtml(category.image_url)}')"></div>`;
+    return `<img class="cat-art" src="${escapeHtml(category.image_url)}" alt="" loading="lazy">`;
   }
   return `<div class="cat-art cat-art--empty" aria-hidden="true"></div>`;
+}
+
+// Композиция: первая и последняя плитки во всю ширину, между ними пары
+function tileClass(index, total) {
+  const wide = index === 0 || index === total - 1;
+  return wide ? "cat-tile cat-tile--wide" : "cat-tile";
 }
 
 function categoriesBlock(categories) {
@@ -17,9 +23,10 @@ function categoriesBlock(categories) {
   }
   return `
     <div class="cat-grid">
-      ${categories.map((c) => `
-        <a class="cat-tile" href="#catalog" aria-label="${escapeHtml(c.title)}">
+      ${categories.map((c, i) => `
+        <a class="${tileClass(i, categories.length)}" href="#catalog" aria-label="${escapeHtml(c.title)}">
           ${categoryArt(c)}
+          <span class="cat-tile__num">${String(i + 1).padStart(2, "0")}</span>
           <span class="cat-tile__title">
             <strong>${escapeHtml(c.title)}</strong>
             ${c.note ? `<small class="cat-tile__note">${escapeHtml(c.note)}</small>` : ""}
@@ -50,7 +57,7 @@ export default {
       <section class="hero hero--car">
         <div class="hero__glow" aria-hidden="true"></div>
         <p class="hero__kicker">AUTO HUB</p>
-        <h1>Детали, которые меняют характер авто</h1>
+        <h1>Характер авто — в деталях</h1>
         <p class="muted">Рули, обвесы, оптика и запчасти под вашу модель</p>
         <a class="btn" href="#catalog">Открыть каталог</a>
       </section>
