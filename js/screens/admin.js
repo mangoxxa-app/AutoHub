@@ -191,7 +191,7 @@ async function ratesBlock() {
   const rates = await getRates().catch(() => ({ BYN: 1 }));
   const field = (c) => `
     <form class="adm-rate" data-rate="${c}">
-      <label>${c}, сколько BYN за 1 ${c}
+      <label>1 ${c} = … BYN (например, ${c === "USD" ? "3,25" : "0,0370"})
         <input type="number" step="0.0001" min="0" inputmode="decimal" name="rate" value="${rates[c] ? rates[c] : ""}" placeholder="не задан">
       </label>
       <button class="btn btn--small" type="submit">Сохранить курс</button>
