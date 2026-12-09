@@ -535,3 +535,106 @@ img.item-card__art { object-fit: cover; width: 100%; }
 .faq__item summary::-webkit-details-marker { display: none; }
 .faq__item p { margin: 8px 0 0; font-size: 14px; }
 .bottom-nav a { font-size: 11px; }
+
+/* ===== Дизайн-система v2: PREMIUM AUTOMOTIVE SHOWROOM =====
+   Чёрная основа, три оттенка графита, оранжевый только для действий и цены.
+   Шрифт Manrope: 800 — заголовки, 700 — названия товаров и цены, 500–600 — текст. */
+:root {
+  --graphite-0: #0a0a0c;   /* фон */
+  --graphite-1: #141418;   /* карточки */
+  --graphite-2: #1e1e24;   /* приподнятые блоки, поля ввода */
+  --line: rgba(255, 255, 255, 0.08);
+  --text-strong: #ffffff;
+  --radius: 14px;          /* вместо 16–24 px: строже и дороже */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --t-fast: 160ms;
+  --t-base: 240ms;
+}
+
+body.theme-dark { background: var(--graphite-0); }
+body, button, input, select, textarea {
+  font-family: "Manrope", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+}
+h1, h2, h3, .panel__title, .hero h1 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  color: var(--text-strong);
+}
+h1 { font-size: 30px; }
+h2 { font-size: 20px; }
+strong { font-weight: 700; }
+.muted { color: var(--dark-muted); font-weight: 500; }
+.small { font-size: 13px; }
+
+/* Цена: крупная, белая, без оранжевого */
+.price-line strong, .item-card .price, .adm-card .price { font-weight: 700; color: var(--text-strong); }
+
+/* Кнопки: короткое нажатие и отклик */
+.btn {
+  transition: transform var(--t-fast) var(--ease), background-color var(--t-base) var(--ease), opacity var(--t-fast) var(--ease);
+  border-radius: var(--radius);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.btn:active { transform: scale(0.98); opacity: 0.9; }
+@media (hover: hover) { .btn:hover { opacity: 0.94; } }
+
+/* Карточки товара: графит, тонкая граница, нажатие */
+.item-card {
+  background: var(--graphite-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  transition: transform var(--t-base) var(--ease), border-color var(--t-base) var(--ease);
+}
+.item-card:active { transform: scale(0.98); }
+@media (hover: hover) { .item-card:hover { border-color: rgba(255, 122, 26, 0.35); } }
+.item-card strong { font-weight: 700; font-size: 15px; }
+
+/* Фильтры и вкладки: плавная смена состояния */
+.chip {
+  transition: background-color var(--t-base) var(--ease), color var(--t-base) var(--ease), border-color var(--t-base) var(--ease);
+  border-radius: 999px;
+  font-weight: 600;
+  background: var(--graphite-1);
+  border: 1px solid var(--line);
+  color: var(--dark-muted);
+}
+.chip:active { transform: scale(0.97); }
+.chip--active { background: var(--text-strong); color: var(--graphite-0); border-color: var(--text-strong); }
+
+/* Разделители панелей: тонкая линия вместо рамок */
+.panel { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; padding-top: 18px; }
+
+/* Нижняя навигация: тёмная панель, оранжевая точка у активного пункта */
+.bottom-nav {
+  background: rgba(10, 10, 12, 0.92);
+  border-top: 1px solid var(--line);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.bottom-nav a { position: relative; color: var(--dark-muted); font-weight: 600; transition: color var(--t-base) var(--ease); }
+.bottom-nav a.active { color: var(--text-strong); }
+.bottom-nav a.active::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.bottom-nav a .nav-ico { transition: transform var(--t-base) var(--ease); }
+.bottom-nav a.active .nav-ico { transform: translateY(-1px); }
+
+/* Появление блоков при открытии экрана */
+.view > * { animation: rise var(--t-base) var(--ease) both; }
+.view > *:nth-child(2) { animation-delay: 40ms; }
+.view > *:nth-child(3) { animation-delay: 80ms; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+/* Второстепенные кнопки: нейтральная граница, оранжевый только у основных действий */
+.btn--ghost { border: 1px solid var(--line); color: var(--text-strong); background: transparent; }
+.bottom-nav a.active::after { top: 2px; }

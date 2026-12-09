@@ -38,7 +38,7 @@ const leadMessages = {
 
 function priceLabel(p) {
   return p.price_type === "fixed"
-    ? `${escapeHtml(p.price)} ${escapeHtml(p.currency)}`
+    ? `${Number(p.price).toLocaleString("ru-RU", { maximumFractionDigits: 2 })} ${escapeHtml(p.currency)}`
     : "По запросу";
 }
 
