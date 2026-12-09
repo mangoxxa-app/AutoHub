@@ -1000,3 +1000,25 @@ h2 { font-weight: 700; letter-spacing: -0.01em; }
 .avatar { background: linear-gradient(160deg, #EC8048 0%, #E87532 100%); box-shadow: 0 4px 12px rgba(232, 117, 50, 0.18); }
 .fav-empty__ring { border-color: rgba(232, 117, 50, 0.26); box-shadow: 0 0 0 8px rgba(232, 117, 50, 0.04); }
 .fav-empty .btn { box-shadow: 0 6px 16px rgba(232, 117, 50, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.18); }
+
+/* ТЕСТ: GRAPHITE + ICE BLUE. Включается только классом is-ice на body, по умолчанию не действует.
+   Затрагивает каталог и страницу товара; главная и навигация не меняются. */
+body.is-ice { background: #0b0c0f; }
+body.is-ice .catalog-screen { --accent: #91B9D0; }
+body.is-ice .catalog-screen .btn:not(.btn--ghost) {
+  background: linear-gradient(180deg, #B7D5E4 0%, #91B9D0 100%);
+  color: #0b0c0f;
+  box-shadow: 0 4px 14px rgba(145, 185, 208, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+body.is-ice .catalog-screen .btn--ghost { border-color: rgba(200, 214, 224, 0.18); color: #E6ECF1; }
+body.is-ice .catalog-screen .chip { background: rgba(255, 255, 255, 0.03); border-color: rgba(200, 214, 224, 0.12); color: #8E9AA6; }
+body.is-ice .catalog-screen .chip--active { background: #91B9D0; border-color: transparent; color: #0b0c0f; box-shadow: none; }
+body.is-ice .catalog-screen .search, body.is-ice .catalog-screen .sort { background: #14161a; border-color: rgba(200, 214, 224, 0.12); }
+body.is-ice .catalog-screen .search:focus { border-color: rgba(145, 185, 208, 0.6); }
+body.is-ice .catalog-screen .p-card { background: #14161a; border-color: rgba(200, 214, 224, 0.10); }
+body.is-ice .catalog-screen .p-card__brand { color: #7F8B97; }
+body.is-ice .catalog-screen .p-card__price, body.is-ice .catalog-screen .price-line strong { color: #E6ECF1; }
+body.is-ice .catalog-screen .p-card__tag--ok { background: rgba(145, 185, 208, 0.92); color: #0b0c0f; }
+body.is-ice .catalog-screen .p-card__tag { border-color: rgba(200, 214, 224, 0.16); }
+body.is-ice .catalog-screen .p-card__fav { border-color: rgba(200, 214, 224, 0.16); }
+body.is-ice .catalog-screen .muted, body.is-ice .catalog-screen small { color: #8E9AA6; }
