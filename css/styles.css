@@ -790,3 +790,13 @@ strong { font-weight: 700; }
 .fit__brand { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dark-muted); }
 .fit__models { display: flex; flex-wrap: wrap; gap: 6px; }
 .fit__tag { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--graphite-2); color: var(--text-strong); font-size: 12px; font-weight: 600; }
+
+/* ===== Поиск и фильтры каталога ===== */
+.toolbar { display: grid; gap: 10px; margin: 12px 0; }
+.search { width: 100%; box-sizing: border-box; padding: 11px 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--graphite-1); color: var(--text-strong); font: inherit; font-size: 15px; }
+.search::placeholder { color: var(--dark-muted); }
+.search:focus { outline: none; border-color: rgba(255, 122, 26, 0.6); }
+.toolbar__row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sort { margin-left: auto; padding: 7px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--graphite-1); color: var(--text-strong); font: inherit; font-size: 13px; font-weight: 600; }
+.toolbar__reset { margin-left: 0; padding: 6px 4px; color: var(--accent); font-size: 13px; font-weight: 700; }
+.list-results { min-height: 40px; }

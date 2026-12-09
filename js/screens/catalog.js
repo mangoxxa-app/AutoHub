@@ -26,7 +26,12 @@ const state = {
   series: null,
   productId: null,
   productTitle: null,
+  query: "",
+  sort: "new",
+  inStock: false,
 };
+// Список товаров текущей категории: фильтры по поиску и сортировке применяются без запроса к базе
+let listCache = [];
 
 const leadMessages = {
   invalid_contact: "Укажите телефон или @username (от 3 символов).",
@@ -209,23 +214,80 @@ function productView(product, images, withOptions, fitment = []) {
     <a class="btn btn--ghost manager-link" href="${MANAGER_URL}" target="_blank" rel="noopener">Написать менеджеру</a>`;
 }
 
+const SORTS = [
+  { value: "new", label: "Сначала новые" },
+  { value: "price-asc", label: "Дешевле" },
+  { value: "price-desc", label: "Дороже" },
+];
+
+function hasActiveFilters() {
+  return Boolean(state.query.trim() || state.inStock || state.sort !== "new" || state.brand || state.series);
+}
+
+function applyFilters(all) {
+  let list = all;
+  if (state.brand) list = list.filter((p) => p.brands.includes(state.brand));
+  if (state.brand === "BMW" && state.series) list = list.filter((p) => p.series.includes(state.series));
+  const q = state.query.trim().toLowerCase();
+  if (q) list = list.filter((p) => p.title.toLowerCase().includes(q));
+  if (state.inStock) list = list.filter((p) => p.stock_status === "in_stock");
+  if (state.sort === "price-asc" || state.sort === "price-desc") {
+    // Товары «По запросу» без цены уходят в конец
+    const dir = state.sort === "price-asc" ? 1 : -1;
+    list = [...list].sort((a, b) => {
+      const pa = a.price_type === "fixed" ? Number(a.price) : null;
+      const pb = b.price_type === "fixed" ? Number(b.price) : null;
+      if (pa === null && pb === null) return 0;
+      if (pa === null) return 1;
+      if (pb === null) return -1;
+      return (pa - pb) * dir;
+    });
+  }
+  return list;
+}
+
+function toolbar() {
+  return `
+    <div class="toolbar">
+      <input class="search" type="search" data-search placeholder="Поиск по названию" value="${escapeHtml(state.query)}" autocomplete="off" enterkeyhint="search">
+      <div class="toolbar__row">
+        <button class="chip ${state.inStock ? "chip--active" : ""}" data-instock aria-pressed="${state.inStock}">В наличии</button>
+        <select class="sort" data-sort aria-label="Сортировка">
+          ${SORTS.map((o) => `<option value="${o.value}" ${state.sort === o.value ? "selected" : ""}>${o.label}</option>`).join("")}
+        </select>
+        ${hasActiveFilters() ? `<button class="link-back toolbar__reset" data-reset="1">Сбросить</button>` : ""}
+      </div>
+    </div>`;
+}
+
 async function listView(categories) {
   const all = await getProductsWithSeries({ categoryId: state.categoryId });
-  let products = all;
-  if (state.brand) products = products.filter((p) => p.brands.includes(state.brand));
-  if (state.brand === "BMW" && state.series) products = products.filter((p) => p.series.includes(state.series));
+  listCache = all;
   return `
     <h1>Каталог</h1>
     ${categoryChips(categories)}
     ${brandChips(all)}
     ${seriesChips(all)}
-    ${productGrid(products)}
+    ${toolbar()}
+    <div class="list-results">${productGrid(applyFilters(all))}</div>
     <details class="order order--general">
       <summary class="btn btn--ghost order__btn">Не нашли? Напишите нам</summary>
       <p class="muted">Опишите, что ищете: марка, модель, деталь. Ответим в Telegram.</p>
       <a class="btn btn--ghost manager-link" href="${MANAGER_URL}" target="_blank" rel="noopener">Написать менеджеру</a>
       ${orderForm({ withOptions: false })}
     </details>`;
+}
+
+// Обновляем только результаты и кнопку «Сбросить», поле поиска не трогаем (фокус сохраняется)
+function updateResults(root) {
+  const box = root.querySelector(".list-results");
+  if (box) box.innerHTML = productGrid(applyFilters(listCache));
+  const row = root.querySelector(".toolbar__row");
+  if (row) {
+    const reset = row.querySelector("[data-reset]");
+    if (hasActiveFilters() && !reset) row.insertAdjacentHTML("beforeend", `<button class="link-back toolbar__reset" data-reset="1">Сбросить</button>`);
+    if (!hasActiveFilters() && reset) reset.remove();
+  }
 }
 
 export default {
@@ -266,7 +328,37 @@ export default {
       wrap.querySelectorAll(".pgal__dots span").forEach((d, i) => d.classList.toggle("is-on", i === slide));
     }, true);
 
+    root.addEventListener("input", (event) => {
+      if (event.target.matches?.("[data-search]")) {
+        state.query = event.target.value;
+        updateResults(root);
+      }
+    });
+    root.addEventListener("change", (event) => {
+      if (event.target.matches?.("[data-sort]")) {
+        state.sort = event.target.value;
+        updateResults(root);
+      }
+    });
+
     root.addEventListener("click", (event) => {
+      if (event.target.closest("[data-instock]")) {
+        state.inStock = !state.inStock;
+        const btn = event.target.closest("[data-instock]");
+        btn.classList.toggle("chip--active", state.inStock);
+        btn.setAttribute("aria-pressed", String(state.inStock));
+        updateResults(root);
+        return;
+      }
+      if (event.target.closest("[data-reset]")) {
+        state.query = "";
+        state.sort = "new";
+        state.inStock = false;
+        state.brand = null;
+        state.series = null;
+        this.refresh(root);
+        return;
+      }
       const cat = event.target.closest("[data-cat]");
       const brand = event.target.closest("[data-brand]");
       const series = event.target.closest("[data-series]");
