@@ -11,6 +11,7 @@ import {
 } from "../data/repository.js";
 import { escapeHtml } from "../core/dom.js";
 import { isFavorite, toggleFavorite } from "../core/favorites-store.js";
+import { getMyCar } from "../core/my-car-store.js";
 import { getWebApp } from "../core/telegram.js";
 
 const LEAD_ENDPOINT = "/api/lead";
@@ -29,6 +30,7 @@ const state = {
   query: "",
   sort: "new",
   inStock: false,
+  myCarOnly: false,
 };
 // Список товаров текущей категории: фильтры по поиску и сортировке применяются без запроса к базе
 let listCache = [];
@@ -221,7 +223,7 @@ const SORTS = [
 ];
 
 function hasActiveFilters() {
-  return Boolean(state.query.trim() || state.inStock || state.sort !== "new" || state.brand || state.series);
+  return Boolean(state.query.trim() || state.inStock || state.myCarOnly || state.sort !== "new" || state.brand || state.series);
 }
 
 function applyFilters(all) {
@@ -231,6 +233,8 @@ function applyFilters(all) {
   const q = state.query.trim().toLowerCase();
   if (q) list = list.filter((p) => p.title.toLowerCase().includes(q));
   if (state.inStock) list = list.filter((p) => p.stock_status === "in_stock");
+  const car = getMyCar();
+  if (state.myCarOnly && car) list = list.filter((p) => p.modelIds?.includes(car.modelId));
   if (state.sort === "price-asc" || state.sort === "price-desc") {
     // Товары «По запросу» без цены уходят в конец
     const dir = state.sort === "price-asc" ? 1 : -1;
@@ -251,6 +255,7 @@ function toolbar() {
     <div class="toolbar">
       <input class="search" type="search" data-search placeholder="Поиск по названию" value="${escapeHtml(state.query)}" autocomplete="off" enterkeyhint="search">
       <div class="toolbar__row">
+        ${getMyCar() ? `<button class="chip ${state.myCarOnly ? "chip--active" : ""}" data-mycar aria-pressed="${state.myCarOnly}">Мой авто</button>` : ""}
         <button class="chip ${state.inStock ? "chip--active" : ""}" data-instock aria-pressed="${state.inStock}">В наличии</button>
         <select class="sort" data-sort aria-label="Сортировка">
           ${SORTS.map((o) => `<option value="${o.value}" ${state.sort === o.value ? "selected" : ""}>${o.label}</option>`).join("")}
@@ -356,6 +361,14 @@ export default {
 
     root.addEventListener("click", (event) => {
       if (!inCatalog(event)) return;
+      if (event.target.closest("[data-mycar]")) {
+        state.myCarOnly = !state.myCarOnly;
+        const btn = event.target.closest("[data-mycar]");
+        btn.classList.toggle("chip--active", state.myCarOnly);
+        btn.setAttribute("aria-pressed", String(state.myCarOnly));
+        updateResults(root);
+        return;
+      }
       if (event.target.closest("[data-instock]")) {
         state.inStock = !state.inStock;
         const btn = event.target.closest("[data-instock]");
@@ -368,6 +381,7 @@ export default {
         state.query = "";
         state.sort = "new";
         state.inStock = false;
+        state.myCarOnly = false;
         state.brand = null;
         state.series = null;
         this.refresh(root);

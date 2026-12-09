@@ -113,7 +113,7 @@ export async function getProductsWithSeries({ categoryId = null, ids = null, lim
     + (ids ? `&id=in.(${ids.map((id) => encodeURIComponent(id)).join(",")})` : "");
   const rows = await select(
     "products",
-    `select=id,title,price,currency,price_type,stock_status,category_id,product_images(storage_path,is_main,sort_order),product_fitment(generation:generations(model:models(name, brand:brands(name))))&is_visible=eq.true${filter}&order=created_at.desc&limit=${Number(limit)}`
+    `select=id,title,price,currency,price_type,stock_status,category_id,product_images(storage_path,is_main,sort_order),product_fitment(generation:generations(model:models(id, name, brand:brands(name))))&is_visible=eq.true${filter}&order=created_at.desc&limit=${Number(limit)}`
   );
   return rows.map((p) => {
     const models = (p.product_fitment || []).map((f) => f.generation?.model).filter(Boolean);
@@ -121,6 +121,8 @@ export async function getProductsWithSeries({ categoryId = null, ids = null, lim
     return {
       ...p,
       image: photos[0]?.storage_path ?? null,
+      // Модели, к которым подходит товар (для фильтра «Мой авто»)
+      modelIds: [...new Set(models.map((m) => m.id).filter(Boolean))],
       brands: [...new Set(models.map((m) => m.brand?.name).filter(Boolean))],
       series: [...new Set(models.filter((m) => m.brand?.name === "BMW").map((m) => seriesOf(m.name)))],
     };
