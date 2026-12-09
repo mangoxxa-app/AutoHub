@@ -4,7 +4,7 @@
 
 import { compressImage } from "../core/image-compress.js";
 import { getRates, clearRepositoryCache } from "../data/repository.js";
-import { setRate } from "../data/admin-api.js";
+import { setRate, setupBot } from "../data/admin-api.js";
 import { getCategories, productPhotoUrl } from "../data/repository.js";
 import {
   AdminError,
@@ -253,6 +253,7 @@ async function page() {
     ${noticeBlock()}
     ${newProductForm(categories, tree)}
     ${brandModelBlock(tree)}
+    <div class="adm-box"><button type="button" class="adm-bot" data-bot-setup>Настроить бота (кнопка «Старт»)</button></div>
     ${await ratesBlock()}
     <div class="adm-tools">
       <input class="adm-search" type="search" placeholder="Поиск по названию или коду" value="${escapeHtml(state.query)}" data-search>
@@ -397,6 +398,19 @@ export default {
         }
         return refresh();
       }
+    });
+
+    root.addEventListener("click", async (event) => {
+      const botBtn = event.target.closest("[data-bot-setup]");
+      if (!botBtn) return;
+      botBtn.disabled = true;
+      try {
+        await setupBot();
+        setNotice("ok", "Бот настроен: /start и кнопка меню работают");
+      } catch (error) {
+        setNotice("error", errorText(error));
+      }
+      return refresh();
     });
 
     root.addEventListener("submit", async (event) => {
