@@ -911,3 +911,14 @@ h2 { font-weight: 700; letter-spacing: -0.01em; }
   border-radius: 0 0 4px 4px;
   transform: translateX(-50%);
 }
+
+/* Каталог, избранное, профиль, страница товара. Главная не затрагивается: правила ниже только внутри этих экранов. */
+.catalog-screen, .fav-screen, .profile-screen .p-card__photo { aspect-ratio: 4 / 5; }
+.catalog-screen, .fav-screen, .profile-screen .p-card__price { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+.catalog-screen, .fav-screen, .profile-screen .p-card__title { font-size: 15px; font-weight: 600; }
+.catalog-screen .pinfo { gap: 14px; }
+.catalog-screen .pinfo__head h1 { font-size: 24px; letter-spacing: -0.02em; }
+.catalog-screen .price-line strong { display: inline-block; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; color: var(--accent); }
+.catalog-screen .pgal__count { background: rgba(10, 10, 12, 0.65); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.12); }
+.catalog-screen .order__btn { width: 100%; min-height: 54px; font-size: 16px; }
+.fav-screen h1, .profile-screen h1 { letter-spacing: -0.02em; }
