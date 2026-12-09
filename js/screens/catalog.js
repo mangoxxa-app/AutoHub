@@ -209,6 +209,7 @@ function productView(product, images, withOptions, fitment = []) {
         </button>
       </div>
       <p class="price-line"><strong>${priceLabel(product)}</strong> <span class="muted">· ${stockLabel(product)}</span></p>
+      <button class="btn btn--ghost" type="button" data-share="${escapeHtml(product.id)}" data-title="${escapeHtml(product.title)}">Поделиться</button>
       ${product.description ? `<p class="pinfo__desc">${escapeHtml(product.description)}</p>` : ""}
       ${fitmentBlock(fitment)}
     </div>
@@ -357,6 +358,11 @@ export function openProduct(id) {
 export default {
   theme: "dark",
 
+  // Переход по ссылке #catalog/<id>
+  openFromLink(id) {
+    openProduct(id);
+  },
+
   async render() {
     return `<div class="catalog-screen">${await renderContent()}</div>`;
   },
@@ -438,6 +444,18 @@ export default {
         state.brand = null;
         state.series = null;
         this.refresh(root);
+        return;
+      }
+      const share = event.target.closest("[data-share]");
+      if (share) {
+        // Ссылка открывает карточку этого товара в приложении
+        const url = `${location.href.split("#")[0]}#catalog/${share.dataset.share}`;
+        const title = share.dataset.title;
+        if (navigator.share) {
+          navigator.share({ title, url }).catch(() => {});
+        } else {
+          window.open(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`, "_blank", "noopener");
+        }
         return;
       }
       const cat = event.target.closest("[data-cat]");

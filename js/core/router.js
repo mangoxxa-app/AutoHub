@@ -12,8 +12,9 @@ export function createRouter({ outlet, body, routes, onNavigate }) {
 
   async function show() {
     const current = ++token;
-    const name = (location.hash || `#${DEFAULT_ROUTE}`).slice(1);
-    const activeName = routes[name] ? name : DEFAULT_ROUTE;
+    // Ссылка может нести параметр: #catalog/<id> — откроет карточку товара
+    const [base, param] = (location.hash || `#${DEFAULT_ROUTE}`).slice(1).split("/");
+    const activeName = routes[base] ? base : DEFAULT_ROUTE;
 
     outlet.innerHTML = '<p class="muted">Загрузка…</p>';
     let screen;
@@ -25,6 +26,7 @@ export function createRouter({ outlet, body, routes, onNavigate }) {
       return;
     }
     if (current !== token) return;
+    if (param && activeName === base) screen.openFromLink?.(decodeURIComponent(param));
 
     body.classList.toggle("theme-dark", screen.theme === "dark");
     body.classList.toggle("theme-light", screen.theme === "light");
