@@ -34,8 +34,6 @@ const state = {
   sort: "new",
   inStock: false,
   myCarOnly: false,
-  priceMin: "",
-  priceMax: "",
 };
 // Список товаров текущей категории: фильтры по поиску и сортировке применяются без запроса к базе
 let listCache = [];
@@ -237,12 +235,8 @@ const SORTS = [
   { value: "price-desc", label: "Дороже" },
 ];
 
-function hasPriceFilter() {
-  return state.priceMin !== "" || state.priceMax !== "";
-}
-
 function hasActiveFilters() {
-  return Boolean(state.query.trim() || state.inStock || state.myCarOnly || hasPriceFilter() || state.sort !== "new" || state.brand || state.series);
+  return Boolean(state.query.trim() || state.inStock || state.myCarOnly || state.sort !== "new" || state.brand || state.series);
 }
 
 function applyFilters(all) {
@@ -252,13 +246,6 @@ function applyFilters(all) {
   const q = state.query.trim().toLowerCase();
   if (q) list = list.filter((p) => p.title.toLowerCase().includes(q));
   if (state.inStock) list = list.filter((p) => p.stock_status === "in_stock");
-  if (hasPriceFilter()) {
-    // Границы вводятся в выбранной валюте, сравниваем в BYN. Товары «По запросу» при фильтре не показываем
-    const factor = money.currency === "BYN" ? 1 : money.rates[money.currency] || 1;
-    const min = state.priceMin === "" ? -Infinity : Number(state.priceMin) * factor;
-    const max = state.priceMax === "" ? Infinity : Number(state.priceMax) * factor;
-    list = list.filter((p) => p.price_type === "fixed" && toByn(p.price, p.currency) >= min && toByn(p.price, p.currency) <= max);
-  }
   const car = getMyCar();
   if (state.myCarOnly && car) {
     list = list.filter((p) => p.fits?.some((f) => f.family === car.family && (!car.body || f.body === car.body)));
@@ -281,14 +268,13 @@ function applyFilters(all) {
 function currencySwitch() {
   const codes = Object.keys(money.rates);
   if (codes.length < 2) return "";
-  return `<div class="toolbar__row currency-switch">${codes.map((c) =>
+  return `<div class="toolbar__row toolbar__price currency-switch"><span class="muted">Валюта</span>${codes.map((c) =>
     `<button class="chip ${c === money.currency ? "chip--active" : ""}" data-currency="${c}" aria-pressed="${c === money.currency}">${c}</button>`).join("")}</div>`;
 }
 
 function toolbar() {
   return `
     <div class="toolbar">
-      ${currencySwitch()}
       <input class="search" type="search" data-search placeholder="Поиск по названию" value="${escapeHtml(state.query)}" autocomplete="off" enterkeyhint="search">
       <div class="toolbar__row">
         ${getMyCar() ? `<button class="chip ${state.myCarOnly ? "chip--active" : ""}" data-mycar aria-pressed="${state.myCarOnly}">Мой авто</button>` : ""}
@@ -298,11 +284,7 @@ function toolbar() {
         </select>
         ${hasActiveFilters() ? `<button class="link-back toolbar__reset" data-reset="1">Сбросить</button>` : ""}
       </div>
-      <div class="toolbar__row toolbar__price">
-        <span class="muted">Цена, ${money.currency}</span>
-        <input class="price-input" type="number" inputmode="numeric" min="0" data-price-min placeholder="от" value="${escapeHtml(state.priceMin)}">
-        <input class="price-input" type="number" inputmode="numeric" min="0" data-price-max placeholder="до" value="${escapeHtml(state.priceMax)}">
-      </div>
+      ${currencySwitch()}
       <div class="active-chips" data-chips>${activeChipsHtml()}</div>
     </div>`;
 }
@@ -313,7 +295,6 @@ function activeChipsHtml() {
   if (state.query.trim()) chips.push(["query", `Поиск: ${state.query.trim()}`]);
   if (state.myCarOnly && getMyCar()) chips.push(["mycar", "Мой авто"]);
   if (state.inStock) chips.push(["instock", "В наличии"]);
-  if (hasPriceFilter()) chips.push(["price", `Цена: ${state.priceMin || "0"}–${state.priceMax || "∞"} ${money.currency}`]);
   return chips.map(([key, label]) => `<button class="chip chip--active chip--removable" data-remove="${key}" aria-label="Убрать фильтр: ${escapeHtml(label)}">${escapeHtml(label)} ✕</button>`).join("");
 }
 
@@ -420,14 +401,6 @@ export default {
         state.query = event.target.value;
         updateResults(root);
       }
-      if (inCatalog(event) && event.target.matches?.("[data-price-min]")) {
-        state.priceMin = event.target.value;
-        updateResults(root);
-      }
-      if (inCatalog(event) && event.target.matches?.("[data-price-max]")) {
-        state.priceMax = event.target.value;
-        updateResults(root);
-      }
     });
     root.addEventListener("change", (event) => {
       if (inCatalog(event) && event.target.matches?.("[data-sort]")) {
@@ -444,7 +417,6 @@ export default {
         if (key === "query") state.query = "";
         if (key === "mycar") state.myCarOnly = false;
         if (key === "instock") state.inStock = false;
-        if (key === "price") { state.priceMin = ""; state.priceMax = ""; }
         this.refresh(root);
         return;
       }
@@ -469,8 +441,6 @@ export default {
         state.sort = "new";
         state.inStock = false;
         state.myCarOnly = false;
-        state.priceMin = "";
-        state.priceMax = "";
         state.brand = null;
         state.series = null;
         this.refresh(root);
