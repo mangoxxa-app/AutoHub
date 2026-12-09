@@ -3,7 +3,7 @@
 import { getProductsWithSeries } from "../data/repository.js";
 import { getFavorites, toggleFavorite, setFavorites } from "../core/favorites-store.js";
 import { fetchFavoriteIds, setFavoriteRemote } from "../data/me-api.js";
-import { productCard, openProduct } from "./catalog.js";
+import { productCard, openProduct, loadMoney } from "./catalog.js";
 
 function emptyState() {
   return `
@@ -21,6 +21,7 @@ export default {
     // Если вход через Telegram, сервер — источник правды; иначе берём локальный список
     const remote = await fetchFavoriteIds();
     if (remote) setFavorites(remote);
+    await loadMoney();
     const ids = getFavorites();
     let products = ids.length ? await getProductsWithSeries({ ids }) : [];
     // Новые избранные сверху

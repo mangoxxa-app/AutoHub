@@ -40,7 +40,8 @@ function categoriesBlock(categories) {
 // Ряд товаров для главной: карточки из каталога (загружаем модуль каталога только при нужде)
 async function productsRow(title, products) {
   if (!products.length) return "";
-  const { productCard } = await import("./catalog.js");
+  const { productCard, loadMoney } = await import("./catalog.js");
+  await loadMoney();
   return `
     <section class="home-row">
       <h2>${escapeHtml(title)}</h2>

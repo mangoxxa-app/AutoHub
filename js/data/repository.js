@@ -79,6 +79,17 @@ export async function getGenerations(modelId) {
   );
 }
 
+// Курсы: BYN всегда 1; USD и RUB показываются, только если курс задан (больше нуля).
+export async function getRates() {
+  const rows = await select("currency_rates", "select=currency,rate_to_byn");
+  const rates = { BYN: 1 };
+  for (const r of rows) {
+    const value = Number(r.rate_to_byn);
+    if (value > 0) rates[r.currency] = value;
+  }
+  return rates;
+}
+
 // Популярные товары для главной: только видимые, новые сверху.
 // Пока товаров нет, вернётся пустой список.
 export async function getPopularProducts(limit = 6) {

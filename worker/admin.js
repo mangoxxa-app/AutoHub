@@ -205,6 +205,19 @@ async function deletePhoto(env, body) {
 }
 
 // Точка входа: /api/admin/<action>. Тело — JSON с полем initData (для загрузки фото — multipart).
+// Курс валюты к белорусскому рублю: сколько BYN за 1 единицу. Только USD и RUB.
+async function setRate(env, body) {
+  if (!["USD", "RUB"].includes(body.currency)) return { error: "invalid_currency", status: 400 };
+  const rate = Number(body.rate);
+  if (!(rate > 0 && rate < 1000)) return { error: "invalid_rate", status: 400 };
+  await sb(env, "currency_rates?on_conflict=currency", {
+    method: "POST",
+    headers: { "content-type": "application/json", prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify({ currency: body.currency, rate_to_byn: rate.toFixed(4), updated_at: new Date().toISOString() }),
+  });
+  return { ok: true };
+}
+
 export async function handleAdmin(request, env, action) {
   if (request.method !== "POST") return json({ error: "method" }, 405);
 
@@ -235,6 +248,10 @@ export async function handleAdmin(request, env, action) {
       return r.error ? json({ error: r.error }, r.status) : json(r);
     }
     if (action === "products/list") return json({ ok: true, products: await listProducts(env) });
+    if (action === "rates/set") {
+      const r = await setRate(env, body);
+      return r.error ? json({ error: r.error }, r.status) : json(r);
+    }
     if (action === "products/update") {
       const r = await updateProduct(env, body);
       return r.error ? json({ error: r.error }, r.status) : json(r);

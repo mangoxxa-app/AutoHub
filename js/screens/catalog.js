@@ -13,6 +13,8 @@ import { escapeHtml } from "../core/dom.js";
 import { isFavorite, toggleFavorite } from "../core/favorites-store.js";
 import { getMyCar } from "../core/my-car-store.js";
 import { setFavoriteRemote } from "../data/me-api.js";
+import { getRates } from "../data/repository.js";
+import { getCurrency, setCurrency } from "../core/currency-store.js";
 import { getWebApp } from "../core/telegram.js";
 
 const LEAD_ENDPOINT = "/api/lead";
@@ -48,10 +50,19 @@ const leadMessages = {
   network: "Нет связи с сервером. Проверьте интернет и попробуйте снова.",
 };
 
+// Текущая валюта и курсы (BYN = 1). Заполняются в renderContent.
+let money = { currency: "BYN", rates: { BYN: 1 } };
+
+function toByn(price, fromCurrency = "BYN") {
+  return Number(price) * (fromCurrency === "BYN" ? 1 : money.rates[fromCurrency] || 1);
+}
+
 function priceLabel(p) {
-  return p.price_type === "fixed"
-    ? `${Number(p.price).toLocaleString("ru-RU", { maximumFractionDigits: 2 })} ${escapeHtml(p.currency)}`
-    : "По запросу";
+  if (p.price_type !== "fixed") return "По запросу";
+  const rate = money.rates[money.currency] || 1;
+  const value = money.currency === "BYN" ? toByn(p.price, p.currency) : toByn(p.price, p.currency) / rate;
+  const digits = money.currency === "RUB" ? 0 : 2;
+  return `${value.toLocaleString("ru-RU", { maximumFractionDigits: digits })} ${money.currency}`;
 }
 
 function stockLabel(p) {
@@ -242,10 +253,11 @@ function applyFilters(all) {
   if (q) list = list.filter((p) => p.title.toLowerCase().includes(q));
   if (state.inStock) list = list.filter((p) => p.stock_status === "in_stock");
   if (hasPriceFilter()) {
-    // Товары «По запросу» без цены при фильтре по цене не показываем
-    const min = state.priceMin === "" ? -Infinity : Number(state.priceMin);
-    const max = state.priceMax === "" ? Infinity : Number(state.priceMax);
-    list = list.filter((p) => p.price_type === "fixed" && Number(p.price) >= min && Number(p.price) <= max);
+    // Границы вводятся в выбранной валюте, сравниваем в BYN. Товары «По запросу» при фильтре не показываем
+    const factor = money.currency === "BYN" ? 1 : money.rates[money.currency] || 1;
+    const min = state.priceMin === "" ? -Infinity : Number(state.priceMin) * factor;
+    const max = state.priceMax === "" ? Infinity : Number(state.priceMax) * factor;
+    list = list.filter((p) => p.price_type === "fixed" && toByn(p.price, p.currency) >= min && toByn(p.price, p.currency) <= max);
   }
   const car = getMyCar();
   if (state.myCarOnly && car) {
@@ -266,9 +278,17 @@ function applyFilters(all) {
   return list;
 }
 
+function currencySwitch() {
+  const codes = Object.keys(money.rates);
+  if (codes.length < 2) return "";
+  return `<div class="toolbar__row currency-switch">${codes.map((c) =>
+    `<button class="chip ${c === money.currency ? "chip--active" : ""}" data-currency="${c}" aria-pressed="${c === money.currency}">${c}</button>`).join("")}</div>`;
+}
+
 function toolbar() {
   return `
     <div class="toolbar">
+      ${currencySwitch()}
       <input class="search" type="search" data-search placeholder="Поиск по названию" value="${escapeHtml(state.query)}" autocomplete="off" enterkeyhint="search">
       <div class="toolbar__row">
         ${getMyCar() ? `<button class="chip ${state.myCarOnly ? "chip--active" : ""}" data-mycar aria-pressed="${state.myCarOnly}">Мой авто</button>` : ""}
@@ -279,7 +299,7 @@ function toolbar() {
         ${hasActiveFilters() ? `<button class="link-back toolbar__reset" data-reset="1">Сбросить</button>` : ""}
       </div>
       <div class="toolbar__row toolbar__price">
-        <span class="muted">Цена, BYN</span>
+        <span class="muted">Цена, ${money.currency}</span>
         <input class="price-input" type="number" inputmode="numeric" min="0" data-price-min placeholder="от" value="${escapeHtml(state.priceMin)}">
         <input class="price-input" type="number" inputmode="numeric" min="0" data-price-max placeholder="до" value="${escapeHtml(state.priceMax)}">
       </div>
@@ -293,7 +313,7 @@ function activeChipsHtml() {
   if (state.query.trim()) chips.push(["query", `Поиск: ${state.query.trim()}`]);
   if (state.myCarOnly && getMyCar()) chips.push(["mycar", "Мой авто"]);
   if (state.inStock) chips.push(["instock", "В наличии"]);
-  if (hasPriceFilter()) chips.push(["price", `Цена: ${state.priceMin || "0"}–${state.priceMax || "∞"}`]);
+  if (hasPriceFilter()) chips.push(["price", `Цена: ${state.priceMin || "0"}–${state.priceMax || "∞"} ${money.currency}`]);
   return chips.map(([key, label]) => `<button class="chip chip--active chip--removable" data-remove="${key}" aria-label="Убрать фильтр: ${escapeHtml(label)}">${escapeHtml(label)} ✕</button>`).join("");
 }
 
@@ -330,7 +350,17 @@ function updateResults(root) {
 }
 
 // Содержимое экрана каталога (список или карточка товара)
+// Курсы и выбранная валюта: если курс не задан, остаёмся на BYN. Вызывают все экраны с ценами.
+export async function loadMoney() {
+  const rates = await getRates().catch(() => ({ BYN: 1 }));
+  const chosen = getCurrency();
+  money = { currency: rates[chosen] ? chosen : "BYN", rates };
+  return money;
+}
+
 async function renderContent() {
+    await loadMoney();
+
     if (state.productId) {
       const product = await getProduct(state.productId);
       if (product) {
@@ -443,6 +473,12 @@ export default {
         state.priceMax = "";
         state.brand = null;
         state.series = null;
+        this.refresh(root);
+        return;
+      }
+      const curBtn = event.target.closest("[data-currency]");
+      if (curBtn) {
+        setCurrency(curBtn.dataset.currency);
         this.refresh(root);
         return;
       }

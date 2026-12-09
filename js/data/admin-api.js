@@ -42,6 +42,10 @@ export async function listAdminProducts() {
   return (await call("products/list")).products;
 }
 
+export function setRate(currency, rate) {
+  return call("rates/set", { currency, rate });
+}
+
 export function updateProduct(id, fields) {
   return call("products/update", { id, ...fields });
 }

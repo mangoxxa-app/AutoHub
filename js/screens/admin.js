@@ -3,7 +3,8 @@
 // Чтение и запись — через admin-api.js (сервер проверяет подпись Telegram).
 
 import { compressImage } from "../core/image-compress.js";
-import { clearRepositoryCache } from "../data/repository.js";
+import { getRates, clearRepositoryCache } from "../data/repository.js";
+import { setRate } from "../data/admin-api.js";
 import { getCategories, productPhotoUrl } from "../data/repository.js";
 import {
   AdminError,
@@ -185,6 +186,24 @@ function fitmentSelectedFor(product, tree) {
   return new Set((product.fitment_ids || []));
 }
 
+// Курсы USD и RUB к BYN: вводит менеджер, в каталоге покупатель видит валюту, если курс задан
+async function ratesBlock() {
+  const rates = await getRates().catch(() => ({ BYN: 1 }));
+  const field = (c) => `
+    <form class="adm-rate" data-rate="${c}">
+      <label>${c}, сколько BYN за 1 ${c}
+        <input type="number" step="0.0001" min="0" inputmode="decimal" name="rate" value="${rates[c] ? rates[c] : ""}" placeholder="не задан">
+      </label>
+      <button class="btn btn--small" type="submit">Сохранить курс</button>
+    </form>`;
+  return `
+    <section class="adm-block">
+      <h2>Курсы валют</h2>
+      <p class="muted small">Если курс не задан, валюта в каталоге не показывается.</p>
+      ${field("USD")}${field("RUB")}
+    </section>`;
+}
+
 function brandModelBlock(tree) {
   const brandOptions = tree.brands.map((b) => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)}</option>`).join("");
   return `
@@ -234,6 +253,7 @@ async function page() {
     ${noticeBlock()}
     ${newProductForm(categories, tree)}
     ${brandModelBlock(tree)}
+    ${await ratesBlock()}
     <div class="adm-tools">
       <input class="adm-search" type="search" placeholder="Поиск по названию или коду" value="${escapeHtml(state.query)}" data-search>
       <label class="adm-check"><input type="checkbox" data-only-hidden ${state.onlyHidden ? "checked" : ""}> Только скрытые</label>
@@ -380,6 +400,20 @@ export default {
     });
 
     root.addEventListener("submit", async (event) => {
+      const rateForm = event.target.closest("[data-rate]");
+      if (rateForm) {
+        event.preventDefault();
+        const currency = rateForm.dataset.rate;
+        const value = Number(rateForm.elements.rate.value);
+        try {
+          await setRate(currency, value);
+          clearRepositoryCache();
+          setNotice("ok", `Курс ${currency} сохранён`);
+        } catch (error) {
+          setNotice("error", errorText(error));
+        }
+        return refresh();
+      }
       const brandForm = event.target.closest("[data-new-brand]");
       if (brandForm) {
         event.preventDefault();
