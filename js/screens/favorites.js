@@ -1,7 +1,8 @@
 // Избранное: товары, которые пользователь отметил сердечком. Список хранится на устройстве.
 
 import { getProductsWithSeries } from "../data/repository.js";
-import { getFavorites, toggleFavorite } from "../core/favorites-store.js";
+import { getFavorites, toggleFavorite, setFavorites } from "../core/favorites-store.js";
+import { fetchFavoriteIds, setFavoriteRemote } from "../data/me-api.js";
 import { productCard, openProduct } from "./catalog.js";
 
 function emptyState() {
@@ -17,6 +18,9 @@ export default {
   theme: "dark",
 
   async render() {
+    // Если вход через Telegram, сервер — источник правды; иначе берём локальный список
+    const remote = await fetchFavoriteIds();
+    if (remote) setFavorites(remote);
     const ids = getFavorites();
     let products = ids.length ? await getProductsWithSeries({ ids }) : [];
     // Новые избранные сверху
@@ -40,6 +44,7 @@ export default {
       if (fav) {
         // Убираем товар из избранного и его карточку из списка
         const on = toggleFavorite(fav.dataset.fav);
+        setFavoriteRemote(fav.dataset.fav, on);
         if (on) return;
         fav.closest(".p-card")?.remove();
         const list = root.querySelector(".fav-list");

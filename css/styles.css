@@ -820,3 +820,9 @@ strong { font-weight: 700; }
 .lead-done .btn { justify-self: start; width: auto; }
 .profile-link { display: grid; gap: 4px; text-decoration: none; color: inherit; margin-top: 12px; }
 .profile-link:active { opacity: 0.8; }
+
+/* ===== Мои заявки ===== */
+.leads-box { display: grid; gap: 8px; margin-top: 12px; }
+.lead-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.lead-row span { color: var(--text-strong); font-size: 14px; }
+.lead-row small { white-space: nowrap; }

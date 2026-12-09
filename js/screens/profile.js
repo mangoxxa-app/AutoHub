@@ -6,6 +6,15 @@ import { isManager } from "../data/admin-api.js";
 import { getBrands, getFamilies } from "../data/repository.js";
 import { getMyCar, setMyCar, clearMyCar } from "../core/my-car-store.js";
 import { getFavorites } from "../core/favorites-store.js";
+import { fetchMyLeads } from "../data/me-api.js";
+
+const LEAD_STATUS_LABEL = { new: "Новая", in_progress: "В работе", done: "Выполнена", cancelled: "Отменена" };
+
+function leadsBlock(items) {
+  if (!items) return "";
+  if (!items.length) return `<section class="tile leads-box"><strong>Мои заявки</strong><small class="muted">Заявок пока нет.</small></section>`;
+  return `<section class="tile leads-box"><strong>Мои заявки</strong>${items.map((i) => `<div class="lead-row"><span>${escapeHtml(i.title)}</span><small class="muted">${escapeHtml(LEAD_STATUS_LABEL[i.status] || i.status)} · ${escapeHtml(new Date(i.created_at).toLocaleDateString("ru-RU"))}</small></div>`).join("")}</section>`;
+}
 
 const MANAGER_URL = "https://t.me/AutoHub_MANAGER";
 
@@ -65,6 +74,7 @@ export default {
     const hint = user ? "Вход через Telegram" : "Откройте приложение из Telegram";
     // Раздел управления виден только менеджеру (проверку делает сервер)
     const manager = user ? await isManager() : false;
+    const leads = user ? await fetchMyLeads() : null;
     return `
       <div class="profile-screen">
         <h1>Профиль</h1>
@@ -73,6 +83,7 @@ export default {
           <small class="muted">${escapeHtml(hint)}</small>
         </div>
         <div data-car-slot>${carSection(getMyCar())}</div>
+        ${leadsBlock(leads)}
         <a class="tile profile-link" href="#favorites">
           <strong>Избранное</strong>
           <small class="muted">Сохранено товаров: ${getFavorites().length}</small>

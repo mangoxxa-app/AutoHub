@@ -12,6 +12,7 @@ import {
 import { escapeHtml } from "../core/dom.js";
 import { isFavorite, toggleFavorite } from "../core/favorites-store.js";
 import { getMyCar } from "../core/my-car-store.js";
+import { setFavoriteRemote } from "../data/me-api.js";
 import { getWebApp } from "../core/telegram.js";
 
 const LEAD_ENDPOINT = "/api/lead";
@@ -398,6 +399,7 @@ export default {
         // Сердечко меняет только себя, список не перерисовываем
         const on = toggleFavorite(fav.dataset.fav);
         fav.setAttribute("aria-pressed", String(on));
+        setFavoriteRemote(fav.dataset.fav, on); // сервер — если вход через Telegram; ошибка не мешает
         return;
       }
       const back = event.target.closest("[data-back]");

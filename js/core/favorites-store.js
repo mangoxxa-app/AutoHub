@@ -33,3 +33,12 @@ export function toggleFavorite(id) {
   write(next);
   return next.includes(id);
 }
+
+// Полная замена списка (после ответа сервера)
+export function setFavorites(ids) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(Array.isArray(ids) ? ids : []));
+  } catch {
+    /* хранилище недоступно: список только на сессию */
+  }
+}

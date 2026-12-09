@@ -8,6 +8,7 @@
 
 import { verifyInitData } from "./initdata.js";
 import { handleAdmin } from "./admin.js";
+import { handleMe } from "./me.js";
 
 const SUPABASE_URL = "https://ysuxvoltsmxyzynwpylo.supabase.co";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -116,6 +117,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/api/lead") return handleLead(request, env);
     if (url.pathname.startsWith("/api/admin/")) return handleAdmin(request, env, url.pathname.slice("/api/admin/".length));
+    if (url.pathname.startsWith("/api/me/")) return handleMe(request, env, url.pathname.slice("/api/me/".length));
     if (url.pathname.startsWith("/api/")) return json({ error: "not_found" }, 404);
     return env.ASSETS.fetch(request);
   },
