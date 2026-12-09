@@ -65,15 +65,11 @@ export default {
   theme: "dark",
 
   async render() {
-    const [categories, popular, fresh] = await Promise.all([
+    const [categories, popular] = await Promise.all([
       getCategories(),
       getProductsWithSeries({ popularOnly: true, limit: 8 }),
-      getProductsWithSeries({ limit: 8 }),
     ]);
-    const rows = [
-      await productsRow("Популярные", popular),
-      await productsRow("Недавно добавленные", fresh.slice(0, 8)),
-    ].join("");
+    const rows = await productsRow("Популярные", popular);
 
     return `
       <section class="hero hero--car">
