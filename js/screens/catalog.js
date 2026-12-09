@@ -218,7 +218,6 @@ function productView(product, images, withOptions, fitment = []) {
         </button>
       </div>
       <p class="price-line"><strong>${priceLabel(product)}</strong> <span class="muted">· ${stockLabel(product)}</span></p>
-      <button class="btn btn--ghost" type="button" data-share="${escapeHtml(product.id)}" data-title="${escapeHtml(product.title)}">Поделиться</button>
       ${product.description ? `<p class="pinfo__desc">${escapeHtml(product.description)}</p>` : ""}
       ${fitmentBlock(fitment)}
     </div>
@@ -450,18 +449,6 @@ export default {
       if (curBtn) {
         setCurrency(curBtn.dataset.currency);
         this.refresh(root);
-        return;
-      }
-      const share = event.target.closest("[data-share]");
-      if (share) {
-        // Ссылка открывает карточку этого товара в приложении
-        const url = `${location.href.split("#")[0]}#catalog/${share.dataset.share}`;
-        const title = share.dataset.title;
-        if (navigator.share) {
-          navigator.share({ title, url }).catch(() => {});
-        } else {
-          window.open(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`, "_blank", "noopener");
-        }
         return;
       }
       const cat = event.target.closest("[data-cat]");
