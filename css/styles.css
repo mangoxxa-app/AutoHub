@@ -833,3 +833,10 @@ strong { font-weight: 700; }
 .row-products { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; scrollbar-width: none; }
 .row-products::-webkit-scrollbar { display: none; }
 .row-products__item { flex: 0 0 62%; max-width: 240px; scroll-snap-align: start; }
+
+/* ===== Фильтр по цене и активные фильтры ===== */
+.toolbar__price { gap: 8px; }
+.price-input { width: 96px; box-sizing: border-box; padding: 8px 10px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--graphite-1); color: var(--text-strong); font: inherit; font-size: 14px; }
+.active-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.active-chips:empty { display: none; }
+.chip--removable { cursor: pointer; }

@@ -32,6 +32,8 @@ const state = {
   sort: "new",
   inStock: false,
   myCarOnly: false,
+  priceMin: "",
+  priceMax: "",
 };
 // Список товаров текущей категории: фильтры по поиску и сортировке применяются без запроса к базе
 let listCache = [];
@@ -223,8 +225,12 @@ const SORTS = [
   { value: "price-desc", label: "Дороже" },
 ];
 
+function hasPriceFilter() {
+  return state.priceMin !== "" || state.priceMax !== "";
+}
+
 function hasActiveFilters() {
-  return Boolean(state.query.trim() || state.inStock || state.myCarOnly || state.sort !== "new" || state.brand || state.series);
+  return Boolean(state.query.trim() || state.inStock || state.myCarOnly || hasPriceFilter() || state.sort !== "new" || state.brand || state.series);
 }
 
 function applyFilters(all) {
@@ -234,6 +240,12 @@ function applyFilters(all) {
   const q = state.query.trim().toLowerCase();
   if (q) list = list.filter((p) => p.title.toLowerCase().includes(q));
   if (state.inStock) list = list.filter((p) => p.stock_status === "in_stock");
+  if (hasPriceFilter()) {
+    // Товары «По запросу» без цены при фильтре по цене не показываем
+    const min = state.priceMin === "" ? -Infinity : Number(state.priceMin);
+    const max = state.priceMax === "" ? Infinity : Number(state.priceMax);
+    list = list.filter((p) => p.price_type === "fixed" && Number(p.price) >= min && Number(p.price) <= max);
+  }
   const car = getMyCar();
   if (state.myCarOnly && car) {
     list = list.filter((p) => p.fits?.some((f) => f.family === car.family && (!car.body || f.body === car.body)));
@@ -265,7 +277,23 @@ function toolbar() {
         </select>
         ${hasActiveFilters() ? `<button class="link-back toolbar__reset" data-reset="1">Сбросить</button>` : ""}
       </div>
+      <div class="toolbar__row toolbar__price">
+        <span class="muted">Цена, BYN</span>
+        <input class="price-input" type="number" inputmode="numeric" min="0" data-price-min placeholder="от" value="${escapeHtml(state.priceMin)}">
+        <input class="price-input" type="number" inputmode="numeric" min="0" data-price-max placeholder="до" value="${escapeHtml(state.priceMax)}">
+      </div>
+      <div class="active-chips" data-chips>${activeChipsHtml()}</div>
     </div>`;
+}
+
+// Активные фильтры: каждый можно снять крестиком
+function activeChipsHtml() {
+  const chips = [];
+  if (state.query.trim()) chips.push(["query", `Поиск: ${state.query.trim()}`]);
+  if (state.myCarOnly && getMyCar()) chips.push(["mycar", "Мой авто"]);
+  if (state.inStock) chips.push(["instock", "В наличии"]);
+  if (hasPriceFilter()) chips.push(["price", `Цена: ${state.priceMin || "0"}–${state.priceMax || "∞"}`]);
+  return chips.map(([key, label]) => `<button class="chip chip--active chip--removable" data-remove="${key}" aria-label="Убрать фильтр: ${escapeHtml(label)}">${escapeHtml(label)} ✕</button>`).join("");
 }
 
 async function listView(categories) {
@@ -290,6 +318,8 @@ async function listView(categories) {
 function updateResults(root) {
   const box = root.querySelector(".list-results");
   if (box) box.innerHTML = productGrid(applyFilters(listCache));
+  const chips = root.querySelector("[data-chips]");
+  if (chips) chips.innerHTML = activeChipsHtml();
   const row = root.querySelector(".toolbar__row");
   if (row) {
     const reset = row.querySelector("[data-reset]");
@@ -354,6 +384,14 @@ export default {
         state.query = event.target.value;
         updateResults(root);
       }
+      if (inCatalog(event) && event.target.matches?.("[data-price-min]")) {
+        state.priceMin = event.target.value;
+        updateResults(root);
+      }
+      if (inCatalog(event) && event.target.matches?.("[data-price-max]")) {
+        state.priceMax = event.target.value;
+        updateResults(root);
+      }
     });
     root.addEventListener("change", (event) => {
       if (inCatalog(event) && event.target.matches?.("[data-sort]")) {
@@ -364,6 +402,16 @@ export default {
 
     root.addEventListener("click", (event) => {
       if (!inCatalog(event)) return;
+      const removable = event.target.closest("[data-remove]");
+      if (removable) {
+        const key = removable.dataset.remove;
+        if (key === "query") state.query = "";
+        if (key === "mycar") state.myCarOnly = false;
+        if (key === "instock") state.inStock = false;
+        if (key === "price") { state.priceMin = ""; state.priceMax = ""; }
+        this.refresh(root);
+        return;
+      }
       if (event.target.closest("[data-mycar]")) {
         state.myCarOnly = !state.myCarOnly;
         const btn = event.target.closest("[data-mycar]");
@@ -385,6 +433,8 @@ export default {
         state.sort = "new";
         state.inStock = false;
         state.myCarOnly = false;
+        state.priceMin = "";
+        state.priceMax = "";
         state.brand = null;
         state.series = null;
         this.refresh(root);
