@@ -465,8 +465,15 @@ export default {
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.ok) {
-          status.textContent = "Заявка отправлена. Менеджер свяжется с вами.";
-          form.reset();
+          // Подтверждение вместо формы: что ушло и что будет дальше
+          const what = state.productId ? state.productTitle : "общий запрос";
+          form.insertAdjacentHTML("afterend", `
+            <div class="lead-done" role="status">
+              <strong>Заявка отправлена</strong>
+              <p class="muted">${escapeHtml(what)}. Менеджер свяжется с вами в Telegram.</p>
+              <a class="btn btn--ghost" href="#catalog">Вернуться в каталог</a>
+            </div>`);
+          form.remove();
         } else {
           status.textContent = leadMessages[data.error] || leadMessages.save_failed;
         }

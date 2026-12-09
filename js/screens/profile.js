@@ -5,6 +5,9 @@ import { escapeHtml } from "../core/dom.js";
 import { isManager } from "../data/admin-api.js";
 import { getBrands, getFamilies } from "../data/repository.js";
 import { getMyCar, setMyCar, clearMyCar } from "../core/my-car-store.js";
+import { getFavorites } from "../core/favorites-store.js";
+
+const MANAGER_URL = "https://t.me/AutoHub_MANAGER";
 
 // Строка выбранного авто: «BMW · 5 серия · F» или «Audi · A4»
 function carLabel(car) {
@@ -70,6 +73,11 @@ export default {
           <small class="muted">${escapeHtml(hint)}</small>
         </div>
         <div data-car-slot>${carSection(getMyCar())}</div>
+        <a class="tile profile-link" href="#favorites">
+          <strong>Избранное</strong>
+          <small class="muted">Сохранено товаров: ${getFavorites().length}</small>
+        </a>
+        <a class="btn btn--ghost" href="${MANAGER_URL}" target="_blank" rel="noopener">Написать менеджеру</a>
         ${manager ? `<a class="btn" href="#admin">Управление каталогом</a>` : ""}
       </div>`;
   },
