@@ -7,10 +7,13 @@ import { productCard, openProduct, loadMoney } from "./catalog.js";
 
 function emptyState() {
   return `
-    <div class="empty">
-      <div class="icon">♡</div>
-      <p class="muted">Здесь будут товары, которые вы отметили.</p>
-      <a class="btn" href="#catalog">Открыть каталог</a>
+    <div class="fav-empty">
+      <span class="fav-empty__ring" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>
+      </span>
+      <h2>Пока пусто</h2>
+      <p class="muted">Отмечайте сердечком товары, к которым хотите вернуться. Они сохранятся здесь.</p>
+      <a class="btn" href="#catalog">Перейти в каталог</a>
     </div>`;
 }
 

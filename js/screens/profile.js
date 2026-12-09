@@ -79,6 +79,7 @@ export default {
       <div class="profile-screen">
         <h1>Профиль</h1>
         <div class="tile profile-card">
+          <span class="avatar" aria-hidden="true">${escapeHtml((name || "?").trim().charAt(0).toUpperCase())}</span>
           <strong>${escapeHtml(name)}</strong>
           <small class="muted">${escapeHtml(hint)}</small>
         </div>

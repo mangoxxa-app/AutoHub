@@ -922,3 +922,55 @@ h2 { font-weight: 700; letter-spacing: -0.01em; }
 .catalog-screen .pgal__count { background: rgba(10, 10, 12, 0.65); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.12); }
 .catalog-screen .order__btn { width: 100%; min-height: 54px; font-size: 16px; }
 .fav-screen h1, .profile-screen h1 { letter-spacing: -0.02em; }
+
+/* Второй проход: пустые состояния, заглушки без фото, микровзаимодействия. Только каталог, избранное, профиль. */
+.fav-empty { display: grid; justify-items: center; text-align: center; gap: 10px; padding: 36px 20px 12px; }
+.fav-empty__ring {
+  width: 88px; height: 88px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 6px;
+  background: radial-gradient(circle at 50% 35%, #2a2a33 0%, #17171d 70%);
+  border: 1px solid rgba(255, 122, 26, 0.28);
+  box-shadow: 0 0 0 8px rgba(255, 122, 26, 0.05);
+}
+.fav-empty__ring svg { width: 34px; height: 34px; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; }
+.fav-empty h2 { margin: 0; padding: 0; font-size: 22px; letter-spacing: -0.02em; }
+.fav-empty p { margin: 0 0 8px; max-width: 28ch; line-height: 1.5; font-size: 14px; }
+.fav-empty .btn { width: 100%; max-width: 280px; }
+
+.profile-card { display: flex; align-items: center; gap: 14px; }
+.avatar {
+  width: 52px; height: 52px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(160deg, #ff8f3d 0%, #ff7a1a 100%); color: #0a0a0c; font-size: 22px; font-weight: 800;
+  box-shadow: 0 6px 16px rgba(255, 122, 26, 0.25);
+}
+
+/* Заглушка без фото: тёмный фон с водяным знаком, а не пустой серый блок */
+.catalog-screen .p-card__photo--empty,
+.catalog-screen .pgal__slide--empty,
+.fav-screen .p-card__photo--empty {
+  position: relative; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, #2a2a33 0%, #131318 72%);
+}
+.catalog-screen .p-card__photo--empty::after,
+.catalog-screen .pgal__slide--empty::after,
+.fav-screen .p-card__photo--empty::after {
+  content: "AUTO HUB"; font-size: 13px; font-weight: 800; letter-spacing: 0.32em; color: rgba(255, 255, 255, 0.16);
+}
+
+/* Фокус с клавиатуры и нажатия */
+.catalog-screen :focus-visible, .fav-screen :focus-visible, .profile-screen :focus-visible {
+  outline: 2px solid rgba(255, 122, 26, 0.7); outline-offset: 3px; border-radius: 12px;
+}
+
+/* Карточки: плавное появление списком и лёгкий подъём на десктопе */
+.catalog-screen .grid-products > .p-card, .fav-screen .grid-products > .p-card {
+  animation: rise var(--t-base) var(--ease) both;
+}
+.catalog-screen .grid-products > .p-card:nth-child(2n) { animation-delay: 40ms; }
+.catalog-screen .grid-products > .p-card:nth-child(n+3) { animation-delay: 80ms; }
+@media (hover: hover) {
+  .catalog-screen .p-card:hover, .fav-screen .p-card:hover { transform: translateY(-2px); }
+}
+
+/* Сердечко: короткий «пульс» при добавлении в избранное */
+@keyframes heart-pop { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.p-card__fav[aria-pressed="true"] svg { animation: heart-pop 320ms var(--ease); }
