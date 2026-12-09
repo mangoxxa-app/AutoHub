@@ -713,3 +713,26 @@ strong { font-weight: 700; }
 .hero--car { border: 0; outline: 0; }
 .hero--car h1 { max-width: 14ch; text-wrap: balance; }
 .cat-tile__num { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
+
+/* Баннер без фото: нейтральный графит, водяной знак AUTO HUB (временно, до настоящего фото) */
+.hero--car {
+  background: linear-gradient(180deg, #141418 0%, #0a0a0c 70%, #0a0a0c 100%);
+  justify-content: flex-end;
+}
+.hero--car .hero__glow { display: none; }
+.hero__mark {
+  position: absolute;
+  top: 18%;
+  left: 20px;
+  margin: 0;
+  font-size: 54px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.07);
+  user-select: none;
+}
+.hero__mark span { color: rgba(255, 122, 26, 0.12); }
+.hero--car .hero__mark { font-size: 64px; top: 20%; left: 20px; color: rgba(255, 255, 255, 0.08); }
+.hero--car .hero__mark span { color: rgba(255, 122, 26, 0.22); }
+.hero--car { min-height: 66svh; }

@@ -55,8 +55,8 @@ export default {
 
     return `
       <section class="hero hero--car">
-        <div class="hero__glow" aria-hidden="true"></div>
-        <p class="hero__kicker">AUTO HUB</p>
+        <p class="hero__mark" aria-hidden="true">AUTO<span>HUB</span></p>
+        <p class="hero__kicker">Каталог автотоваров</p>
         <h1>Характер авто — в деталях</h1>
         <p class="muted">Рули, обвесы, оптика и запчасти под вашу модель</p>
         <a class="btn" href="#catalog">Открыть каталог</a>
