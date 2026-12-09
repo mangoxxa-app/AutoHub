@@ -9,6 +9,7 @@ import {
   productPhotoUrl,
 } from "../data/repository.js";
 import { escapeHtml } from "../core/dom.js";
+import { isFavorite, toggleFavorite } from "../core/favorites-store.js";
 import { getWebApp } from "../core/telegram.js";
 
 const LEAD_ENDPOINT = "/api/lead";
@@ -85,19 +86,41 @@ function seriesChips(products) {
     </div>`;
 }
 
+function statusTag(p) {
+  if (p.stock_status === "in_stock") return `<span class="p-card__tag p-card__tag--ok">В наличии</span>`;
+  if (p.stock_status === "on_order") return `<span class="p-card__tag">Под заказ</span>`;
+  return "";
+}
+
+function productCard(p) {
+  const photo = p.image
+    ? `<img class="p-card__photo" src="${escapeHtml(productPhotoUrl(p.image))}" alt="" loading="lazy">`
+    : `<span class="p-card__photo p-card__photo--empty" aria-hidden="true"></span>`;
+  const brand = p.brands?.length ? `<small class="p-card__brand">${escapeHtml(p.brands.join(" · "))}</small>` : "";
+  const meta = p.series?.length ? `<small class="p-card__meta">Кузов: ${escapeHtml(p.series.join(", "))}</small>` : "";
+  return `
+    <article class="p-card">
+      <button class="p-card__open" data-product="${escapeHtml(p.id)}" aria-label="${escapeHtml(p.title)}">
+        ${photo}
+        ${statusTag(p)}
+        <span class="p-card__body">
+          ${brand}
+          <strong class="p-card__title">${escapeHtml(p.title)}</strong>
+          <span class="p-card__price">${priceLabel(p)}</span>
+          ${meta}
+        </span>
+      </button>
+      <button class="p-card__fav" data-fav="${escapeHtml(p.id)}" aria-pressed="${isFavorite(p.id)}" aria-label="В избранное">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>
+      </button>
+    </article>`;
+}
+
 function productGrid(products) {
   if (!products.length) {
     return `<p class="muted">Товаров по этим фильтрам пока нет. Они появятся после заполнения каталога.</p>`;
   }
-  return `
-    <div class="grid-products">
-      ${products.map((p) => `
-        <button class="item-card" data-product="${escapeHtml(p.id)}">
-          ${p.image ? `<img class="item-card__art" src="${escapeHtml(productPhotoUrl(p.image))}" alt="" loading="lazy">` : `<span class="item-card__art" aria-hidden="true"></span>`}
-          <strong>${escapeHtml(p.title)}</strong>
-          <small class="muted">${priceLabel(p)} · ${stockLabel(p)}</small>
-        </button>`).join("")}
-    </div>`;
+  return `<div class="grid-products">${products.map(productCard).join("")}</div>`;
 }
 
 function radioGroup(name, legend, values) {
@@ -135,16 +158,34 @@ function orderForm({ withOptions }) {
     </form>`;
 }
 
+function gallery(product, images) {
+  if (!images.length) {
+    return `<div class="pgal"><div class="pgal__track"><span class="pgal__slide pgal__slide--empty" aria-hidden="true"></span></div></div>`;
+  }
+  const slides = images.map((img) => `<div class="pgal__slide"><img src="${escapeHtml(productPhotoUrl(img.storage_path))}" alt="${escapeHtml(product.title)}" loading="lazy"></div>`).join("");
+  // Счётчик и точки — только если фото больше одного
+  const nav = images.length > 1
+    ? `<span class="pgal__count">1 / ${images.length}</span>
+       <div class="pgal__dots">${images.map((_, i) => `<span class="${i === 0 ? "is-on" : ""}"></span>`).join("")}</div>`
+    : "";
+  return `<div class="pgal"><div class="pgal__track" data-gal>${slides}</div>${nav}</div>`;
+}
+
 function productView(product, images, withOptions) {
-  const gallery = images.length
-    ? images.map((img) => `<img src="${escapeHtml(productPhotoUrl(img.storage_path))}" alt="${escapeHtml(product.title)}" loading="lazy">`).join("")
-    : `<div class="item-card__art item-card__art--big" aria-hidden="true"></div>`;
+  const fav = isFavorite(product.id);
   return `
     <button class="link-back" data-back="1">← Назад к списку</button>
-    <h1>${escapeHtml(product.title)}</h1>
-    <div class="gallery">${gallery}</div>
-    <p class="price-line"><strong>${priceLabel(product)}</strong> <span class="muted">· ${stockLabel(product)}</span></p>
-    ${product.description ? `<p>${escapeHtml(product.description)}</p>` : ""}
+    ${gallery(product, images)}
+    <div class="pinfo">
+      <div class="pinfo__head">
+        <h1>${escapeHtml(product.title)}</h1>
+        <button class="p-card__fav p-card__fav--big" data-fav="${escapeHtml(product.id)}" aria-pressed="${fav}" aria-label="В избранное">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>
+        </button>
+      </div>
+      <p class="price-line"><strong>${priceLabel(product)}</strong> <span class="muted">· ${stockLabel(product)}</span></p>
+      ${product.description ? `<p class="pinfo__desc">${escapeHtml(product.description)}</p>` : ""}
+    </div>
     <details class="order">
       <summary class="btn order__btn">Заказать</summary>
       ${orderForm({ withOptions })}
@@ -197,11 +238,29 @@ export default {
     if (root.dataset.catalogWired) return;
     root.dataset.catalogWired = "1";
 
+    // Счётчик и точки галереи обновляем по прокрутке (scroll не всплывает, нужна фаза capture)
+    root.addEventListener("scroll", (event) => {
+      const track = event.target.closest?.("[data-gal]");
+      if (!track) return;
+      const slide = Math.round(track.scrollLeft / track.clientWidth);
+      const wrap = track.parentElement;
+      const count = wrap.querySelector(".pgal__count");
+      if (count) count.textContent = `${slide + 1} / ${track.children.length}`;
+      wrap.querySelectorAll(".pgal__dots span").forEach((d, i) => d.classList.toggle("is-on", i === slide));
+    }, true);
+
     root.addEventListener("click", (event) => {
       const cat = event.target.closest("[data-cat]");
       const brand = event.target.closest("[data-brand]");
       const series = event.target.closest("[data-series]");
       const prod = event.target.closest("[data-product]");
+      const fav = event.target.closest("[data-fav]");
+      if (fav) {
+        // Сердечко меняет только себя, список не перерисовываем
+        const on = toggleFavorite(fav.dataset.fav);
+        fav.setAttribute("aria-pressed", String(on));
+        return;
+      }
       const back = event.target.closest("[data-back]");
       if (cat) {
         state.categoryId = cat.dataset.cat || null;
