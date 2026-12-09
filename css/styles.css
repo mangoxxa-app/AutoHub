@@ -977,3 +977,26 @@ h2 { font-weight: 700; letter-spacing: -0.01em; }
 .fav-empty h2 { padding-left: 0; }
 .fav-empty h2::before { display: none; }
 .profile-screen > .btn { display: flex; width: 100%; justify-content: center; align-items: center; }
+
+/* Палитра второго тона: только каталог, карточки, страница товара, избранное, профиль.
+   Главная и нижняя навигация не меняются. */
+.catalog-screen, .fav-screen, .profile-screen { --accent: #E87532; }
+.catalog-screen .btn:not(.btn--ghost), .fav-screen .btn:not(.btn--ghost), .profile-screen .btn:not(.btn--ghost) {
+  background: linear-gradient(180deg, #EC8048 0%, #E87532 100%);
+  box-shadow: 0 6px 16px rgba(232, 117, 50, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.catalog-screen .btn:not(.btn--ghost):active, .fav-screen .btn:not(.btn--ghost):active, .profile-screen .btn:not(.btn--ghost):active {
+  filter: brightness(0.95);
+  box-shadow: 0 3px 8px rgba(232, 117, 50, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.catalog-screen .chip--active, .fav-screen .chip--active {
+  background: linear-gradient(180deg, #EC8048 0%, #E87532 100%);
+  box-shadow: 0 4px 12px rgba(232, 117, 50, 0.14);
+}
+.catalog-screen .p-card:hover, .fav-screen .p-card:hover { box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35); }
+.catalog-screen .p-card__tag--ok, .fav-screen .p-card__tag--ok { background: rgba(232, 117, 50, 0.9); }
+.catalog-screen .search:focus { border-color: rgba(232, 117, 50, 0.5); }
+.catalog-screen :focus-visible, .fav-screen :focus-visible, .profile-screen :focus-visible { outline-color: rgba(232, 117, 50, 0.7); }
+.avatar { background: linear-gradient(160deg, #EC8048 0%, #E87532 100%); box-shadow: 0 4px 12px rgba(232, 117, 50, 0.18); }
+.fav-empty__ring { border-color: rgba(232, 117, 50, 0.26); box-shadow: 0 0 0 8px rgba(232, 117, 50, 0.04); }
+.fav-empty .btn { box-shadow: 0 6px 16px rgba(232, 117, 50, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.18); }
