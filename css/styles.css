@@ -976,3 +976,4 @@ h2 { font-weight: 700; letter-spacing: -0.01em; }
 .p-card__fav[aria-pressed="true"] svg { animation: heart-pop 320ms var(--ease); }
 .fav-empty h2 { padding-left: 0; }
 .fav-empty h2::before { display: none; }
+.profile-screen > .btn { display: flex; width: 100%; justify-content: center; align-items: center; }
