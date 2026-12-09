@@ -3,6 +3,7 @@
 // Записи идут через секретный ключ Supabase, который живёт только на сервере.
 
 import { verifyInitData } from "./initdata.js";
+import { setupBot } from "./tg.js";
 
 const SUPABASE_URL = "https://ysuxvoltsmxyzynwpylo.supabase.co";
 const PHOTO_BUCKET = "product-photos";
@@ -248,6 +249,10 @@ export async function handleAdmin(request, env, action) {
       return r.error ? json({ error: r.error }, r.status) : json(r);
     }
     if (action === "products/list") return json({ ok: true, products: await listProducts(env) });
+    if (action === "bot/setup") {
+      const r = await setupBot(env, new URL(request.url).origin);
+      return r.error ? json({ error: r.error }, r.status) : json(r);
+    }
     if (action === "rates/set") {
       const r = await setRate(env, body);
       return r.error ? json({ error: r.error }, r.status) : json(r);
