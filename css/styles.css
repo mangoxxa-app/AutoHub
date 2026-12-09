@@ -1073,7 +1073,7 @@ body.is-editorial .catalog-screen .pinfo__head h1 { font-size: 26px; font-weight
 body.is-editorial .catalog-screen .price-line { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #6f7680; }
 body.is-editorial .catalog-screen .price-line strong { display: block; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; color: #f5f6f7; text-transform: none; margin-bottom: 4px; }
 body.is-editorial .catalog-screen .pgal__slide { aspect-ratio: 4 / 5; border-radius: 4px; }
-body.is-editorial .catalog-screen .order__btn, body.is-editorial .catalog-screen .btn:not(.btn--ghost) {
+body.is-editorial .catalog-screen .btn:not(.btn--ghost) {
   background: #f2f4f6; color: #0a0a0b; border: 0; border-radius: 4px; box-shadow: none; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 14px;
 }
 body.is-editorial .catalog-screen .order__btn { min-height: 54px; }
