@@ -6,6 +6,7 @@ import {
   getProductsWithSeries,
   getProduct,
   getProductImages,
+  getProductFitment,
   productPhotoUrl,
 } from "../data/repository.js";
 import { escapeHtml } from "../core/dom.js";
@@ -171,7 +172,21 @@ function gallery(product, images) {
   return `<div class="pgal"><div class="pgal__track" data-gal>${slides}</div>${nav}</div>`;
 }
 
-function productView(product, images, withOptions) {
+// Блок совместимости: показываем только если данные есть
+function fitmentBlock(fitment) {
+  if (!fitment.length) return "";
+  return `
+    <section class="fit">
+      <h2 class="fit__title">Подходит к</h2>
+      ${fitment.map((g) => `
+        <div class="fit__group">
+          <small class="fit__brand">${escapeHtml(g.brand)}</small>
+          <div class="fit__models">${g.models.map((m) => `<span class="fit__tag">${escapeHtml(m)}</span>`).join("")}</div>
+        </div>`).join("")}
+    </section>`;
+}
+
+function productView(product, images, withOptions, fitment = []) {
   const fav = isFavorite(product.id);
   return `
     <button class="link-back" data-back="1">← Назад к списку</button>
@@ -185,6 +200,7 @@ function productView(product, images, withOptions) {
       </div>
       <p class="price-line"><strong>${priceLabel(product)}</strong> <span class="muted">· ${stockLabel(product)}</span></p>
       ${product.description ? `<p class="pinfo__desc">${escapeHtml(product.description)}</p>` : ""}
+      ${fitmentBlock(fitment)}
     </div>
     <details class="order">
       <summary class="btn order__btn">Заказать</summary>
@@ -220,12 +236,13 @@ export default {
       const product = await getProduct(state.productId);
       if (product) {
         state.productTitle = product.title;
-        const [images, categories] = await Promise.all([
+        const [images, categories, fitment] = await Promise.all([
           getProductImages(product.id),
           getCategories(),
+          getProductFitment(product.id),
         ]);
         const category = categories.find((c) => c.id === product.category_id);
-        return productView(product, images, category?.title === WHEEL_CATEGORY_TITLE);
+        return productView(product, images, category?.title === WHEEL_CATEGORY_TITLE, fitment);
       }
       state.productId = null;
     }

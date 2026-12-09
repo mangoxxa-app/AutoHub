@@ -782,3 +782,11 @@ strong { font-weight: 700; }
 .pinfo__head h1 { margin: 0; font-size: 22px; line-height: 1.25; }
 .p-card__fav--big { position: static; width: 44px; height: 44px; flex: 0 0 auto; }
 .pinfo__desc { color: var(--dark-muted); line-height: 1.5; margin: 0; }
+
+/* ===== Совместимость товара ===== */
+.fit { display: grid; gap: 10px; margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
+.fit__title { margin: 0; font-size: 15px; font-weight: 700; color: var(--text-strong); }
+.fit__group { display: grid; gap: 6px; }
+.fit__brand { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dark-muted); }
+.fit__models { display: flex; flex-wrap: wrap; gap: 6px; }
+.fit__tag { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--graphite-2); color: var(--text-strong); font-size: 12px; font-weight: 600; }

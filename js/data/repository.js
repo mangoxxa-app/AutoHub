@@ -69,6 +69,23 @@ export async function getProduct(id) {
   return rows[0] ?? null;
 }
 
+// Совместимость товара: группы «марка → модели» для блока «Подходит к».
+export async function getProductFitment(productId) {
+  const rows = await select(
+    "product_fitment",
+    `select=generation:generations(model:models(name, brand:brands(name)))&product_id=eq.${encodeURIComponent(productId)}`
+  );
+  const byBrand = new Map();
+  for (const r of rows) {
+    const model = r.generation?.model;
+    if (!model?.name) continue;
+    const brand = model.brand?.name ?? "Другие";
+    if (!byBrand.has(brand)) byBrand.set(brand, new Set());
+    byBrand.get(brand).add(model.name);
+  }
+  return [...byBrand].map(([brand, models]) => ({ brand, models: [...models] }));
+}
+
 // Фото товара: главное — первым. Ссылка на публичный бакет product-photos.
 export async function getProductImages(productId) {
   return select(
