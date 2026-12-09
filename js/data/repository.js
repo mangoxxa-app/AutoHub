@@ -4,7 +4,16 @@
 
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../core/config.js";
 
-async function select(table, query) {
+// Кэш чтения в памяти: переход между вкладками не запрашивает данные заново.
+// Живёт CACHE_TTL_MS; после правок в админке вызывается clearRepositoryCache().
+const CACHE_TTL_MS = 2 * 60 * 1000;
+const cache = new Map();
+
+export function clearRepositoryCache() {
+  cache.clear();
+}
+
+async function fetchRows(table, query) {
   const response = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, {
     headers: {
       apikey: SUPABASE_PUBLISHABLE_KEY,
@@ -16,6 +25,19 @@ async function select(table, query) {
     throw new Error(`Supabase ${table}: HTTP ${response.status}`);
   }
   return response.json();
+}
+
+function select(table, query) {
+  const key = `${table}?${query}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.promise;
+  const promise = fetchRows(table, query).catch((error) => {
+    // Ошибку не кэшируем: следующий переход попробует снова
+    cache.delete(key);
+    throw error;
+  });
+  cache.set(key, { at: Date.now(), promise });
+  return promise;
 }
 
 // Категории главной и каталога, видимые покупателю, в заданном порядке.
@@ -122,10 +144,11 @@ export function seriesOf(modelName) {
 }
 
 // Товары с группами кузовов (по совместимости). Нужно для вкладок E / F / G / U.
-export async function getProductsWithSeries({ categoryId = null, ids = null, limit = 200 } = {}) {
+export async function getProductsWithSeries({ categoryId = null, ids = null, popularOnly = false, limit = 200 } = {}) {
   if (ids && !ids.length) return [];
   const filter = (categoryId ? `&category_id=eq.${encodeURIComponent(categoryId)}` : "")
-    + (ids ? `&id=in.(${ids.map((id) => encodeURIComponent(id)).join(",")})` : "");
+    + (ids ? `&id=in.(${ids.map((id) => encodeURIComponent(id)).join(",")})` : "")
+    + (popularOnly ? "&is_popular=eq.true" : "");
   const rows = await select(
     "products",
     `select=id,title,price,currency,price_type,stock_status,category_id,product_images(storage_path,is_main,sort_order),product_fitment(generation:generations(model:models(id, name, family, brand:brands(name))))&is_visible=eq.true${filter}&order=created_at.desc&limit=${Number(limit)}`

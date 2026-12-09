@@ -1,15 +1,30 @@
 // Маршрутизация по хешу (#home, #catalog, ...) и переключение темы экрана.
-// Каждый маршрут — модуль из js/screens с полями: theme ("dark" | "light") и render().
+// Каждый маршрут — функция, которая загружает модуль из js/screens (поля: theme, render, mount).
+// Модуль грузится только при переходе на экран, поэтому первый показ не ждёт остальные экраны.
 
 import { syncTelegramColors } from "./telegram.js";
 
 const DEFAULT_ROUTE = "home";
 
 export function createRouter({ outlet, body, routes, onNavigate }) {
+  // Счётчик переходов: если пользователь ушёл дальше, пока экран грузился, старый ответ не показываем
+  let token = 0;
+
   async function show() {
+    const current = ++token;
     const name = (location.hash || `#${DEFAULT_ROUTE}`).slice(1);
-    const screen = routes[name] ?? routes[DEFAULT_ROUTE];
     const activeName = routes[name] ? name : DEFAULT_ROUTE;
+
+    outlet.innerHTML = '<p class="muted">Загрузка…</p>';
+    let screen;
+    try {
+      screen = (await routes[activeName]()).default;
+    } catch (error) {
+      console.error(error);
+      if (current === token) outlet.innerHTML = '<p class="muted">Не удалось загрузить экран. Попробуйте обновить.</p>';
+      return;
+    }
+    if (current !== token) return;
 
     body.classList.toggle("theme-dark", screen.theme === "dark");
     body.classList.toggle("theme-light", screen.theme === "light");
@@ -22,15 +37,17 @@ export function createRouter({ outlet, body, routes, onNavigate }) {
       else link.removeAttribute("aria-current");
     });
 
-    outlet.innerHTML = '<p class="muted">Загрузка…</p>';
     try {
-      outlet.innerHTML = await screen.render();
+      const html = await screen.render();
+      if (current !== token) return;
+      outlet.innerHTML = html;
       // Необязательный шаг: экран подключает свои обработчики после отрисовки
       await screen.mount?.(outlet);
     } catch (error) {
       console.error(error);
-      outlet.innerHTML = '<p class="muted">Не удалось загрузить экран. Попробуйте обновить.</p>';
+      if (current === token) outlet.innerHTML = '<p class="muted">Не удалось загрузить экран. Попробуйте обновить.</p>';
     }
+    if (current !== token) return;
     window.scrollTo(0, 0);
     onNavigate?.(activeName);
   }

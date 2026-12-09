@@ -2,15 +2,15 @@
 
 import { initTelegram } from "./core/telegram.js";
 import { createRouter } from "./core/router.js";
-import home from "./screens/home.js";
-import catalog from "./screens/catalog.js";
-import favorites from "./screens/favorites.js";
-import profile from "./screens/profile.js";
-import admin from "./screens/admin.js";
-import guide from "./screens/guide.js";
-
-// admin — не в нижнем меню: открывается по ссылке из профиля менеджера
-const routes = { home, catalog, favorites, profile, admin, guide };
+// Экраны грузятся по требованию (см. router.js). admin — не в нижнем меню: открывается по ссылке из профиля менеджера.
+const routes = {
+  home: () => import("./screens/home.js"),
+  catalog: () => import("./screens/catalog.js"),
+  favorites: () => import("./screens/favorites.js"),
+  profile: () => import("./screens/profile.js"),
+  admin: () => import("./screens/admin.js"),
+  guide: () => import("./screens/guide.js"),
+};
 
 initTelegram();
 

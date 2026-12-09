@@ -1,8 +1,10 @@
 // Главная: баннер, категории и короткая инструкция «Как заказать».
 // Данные — только через repository.js.
 
-import { getCategories } from "../data/repository.js";
+import { getCategories, getProductsWithSeries } from "../data/repository.js";
 import { escapeHtml } from "../core/dom.js";
+import { toggleFavorite } from "../core/favorites-store.js";
+import { setFavoriteRemote } from "../data/me-api.js";
 
 function categoryArt(category) {
   if (category.image_url) {
@@ -35,6 +37,17 @@ function categoriesBlock(categories) {
     </div>`;
 }
 
+// Ряд товаров для главной: карточки из каталога (загружаем модуль каталога только при нужде)
+async function productsRow(title, products) {
+  if (!products.length) return "";
+  const { productCard } = await import("./catalog.js");
+  return `
+    <section class="home-row">
+      <h2>${escapeHtml(title)}</h2>
+      <div class="row-products">${products.map((p) => `<div class="row-products__item">${productCard(p)}</div>`).join("")}</div>
+    </section>`;
+}
+
 function howBlock() {
   return `
     <section class="panel how">
@@ -51,7 +64,15 @@ export default {
   theme: "dark",
 
   async render() {
-    const categories = await getCategories();
+    const [categories, popular, fresh] = await Promise.all([
+      getCategories(),
+      getProductsWithSeries({ popularOnly: true, limit: 8 }),
+      getProductsWithSeries({ limit: 8 }),
+    ]);
+    const rows = [
+      await productsRow("Популярные", popular),
+      await productsRow("Недавно добавленные", fresh.slice(0, 8)),
+    ].join("");
 
     return `
       <section class="hero hero--car">
@@ -65,8 +86,33 @@ export default {
       <h2>Категории</h2>
       ${categoriesBlock(categories)}
 
+      ${rows}
+
       ${howBlock()}
 
     `;
+  },
+
+  async mount(root) {
+    // Один раз на outlet; события только внутри главной
+    if (root.dataset.homeWired) return;
+    root.dataset.homeWired = "1";
+    const inHome = (event) => Boolean(event.target.closest?.(".home-row"));
+    root.addEventListener("click", async (event) => {
+      if (!inHome(event)) return;
+      const fav = event.target.closest("[data-fav]");
+      if (fav) {
+        const on = toggleFavorite(fav.dataset.fav);
+        fav.setAttribute("aria-pressed", String(on));
+        setFavoriteRemote(fav.dataset.fav, on);
+        return;
+      }
+      const prod = event.target.closest("[data-product]");
+      if (prod) {
+        const { openProduct } = await import("./catalog.js");
+        openProduct(prod.dataset.product);
+        location.hash = "#catalog";
+      }
+    });
   },
 };

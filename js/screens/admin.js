@@ -2,6 +2,7 @@
 // Экран доступен всем по адресу #admin, но данные отдаёт только сервер менеджеру.
 // Чтение и запись — через admin-api.js (сервер проверяет подпись Telegram).
 
+import { clearRepositoryCache } from "../data/repository.js";
 import { getCategories, productPhotoUrl } from "../data/repository.js";
 import {
   AdminError,
@@ -100,6 +101,9 @@ function productCard(p, categories, tree) {
       <div class="adm-row">
         <button class="btn btn--ghost btn--small" type="button" data-toggle="${escapeHtml(p.id)}" data-visible="${p.is_visible ? "1" : "0"}">
           ${p.is_visible ? "Скрыть из каталога" : "Показать в каталоге"}
+        </button>
+        <button class="btn btn--ghost btn--small" type="button" data-popular="${escapeHtml(p.id)}" data-on="${p.is_popular ? "1" : "0"}">
+          ${p.is_popular ? "Убрать из популярных" : "В популярные"}
         </button>
       </div>
 
@@ -254,6 +258,8 @@ export default {
   },
 
   async mount(root) {
+    // Админка меняет данные на сервере: сбрасываем кэш чтения, чтобы каталог показал свежее
+    clearRepositoryCache();
     if (root.dataset.adminWired) return;
     root.dataset.adminWired = "1";
 
@@ -322,6 +328,17 @@ export default {
         try {
           await setFitment(btn.dataset.saveFit, ids);
           setNotice("ok", "Совместимость сохранена");
+        } catch (error) {
+          setNotice("error", errorText(error));
+        }
+        return refresh();
+      }
+
+      if (btn.dataset.popular) {
+        const on = btn.dataset.on !== "1";
+        try {
+          await updateProduct(btn.dataset.popular, { is_popular: on });
+          setNotice("ok", on ? "Товар в популярных на главной" : "Товар убран из популярных");
         } catch (error) {
           setNotice("error", errorText(error));
         }

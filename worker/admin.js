@@ -57,6 +57,7 @@ function checkFields(fields) {
     if (key === "sku" && (typeof value !== "string" || !SKU_RE.test(value))) return "sku";
     if (key === "price" && (typeof value !== "number" || !(value >= 0 && value < 1e6))) return "price";
     if (key === "is_visible" && typeof value !== "boolean") return "is_visible";
+    if (key === "is_popular" && typeof value !== "boolean") return "is_popular";
     if (key === "category_id" && (typeof value !== "string" || !UUID_RE.test(value))) return "category_id";
     if (key === "description" && value !== null && (typeof value !== "string" || value.length > 2000)) return "description";
   }
@@ -66,7 +67,7 @@ function checkFields(fields) {
 async function listProducts(env) {
   const products = await sb(
     env,
-    "products?select=id,sku,title,description,price,currency,price_type,stock_status,is_visible,category_id,product_images(id,storage_path,is_main,sort_order),product_fitment(generation_id)&order=created_at.desc&limit=500",
+    "products?select=id,sku,title,description,price,currency,price_type,stock_status,is_visible,is_popular,category_id,product_images(id,storage_path,is_main,sort_order),product_fitment(generation_id)&order=created_at.desc&limit=500",
     { method: "GET" }
   );
   return products.map((p) => ({
@@ -79,7 +80,7 @@ async function listProducts(env) {
 async function updateProduct(env, body) {
   if (!UUID_RE.test(body.id || "")) return { error: "id", status: 400 };
   const fields = {};
-  for (const key of ["title", "price", "is_visible", "description", "stock_status"]) {
+  for (const key of ["title", "price", "is_visible", "is_popular", "description", "stock_status"]) {
     if (body[key] !== undefined) fields[key] = body[key];
   }
   if (Object.keys(fields).length === 0) return { error: "nothing", status: 400 };
