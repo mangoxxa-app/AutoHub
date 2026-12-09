@@ -535,3 +535,17 @@ img.item-card__art { object-fit: cover; width: 100%; }
 .faq__item summary::-webkit-details-marker { display: none; }
 .faq__item p { margin: 8px 0 0; font-size: 14px; }
 .bottom-nav a { font-size: 11px; }
+
+/* Заглушка вместо битого фото */
+.img-fallback {
+  display: grid;
+  place-items: center;
+  background: #1a1a22;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  border-radius: 10px;
+  min-height: 80px;
+}
+.gallery .img-fallback { width: 100%; aspect-ratio: 1 / 1; border-radius: 12px; }

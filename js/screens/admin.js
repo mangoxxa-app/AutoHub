@@ -18,6 +18,7 @@ import {
   uploadPhoto,
 } from "../data/admin-api.js";
 import { escapeHtml } from "../core/dom.js";
+import { enableImageFallback } from "../core/images.js";
 
 const state = {
   query: "",
@@ -256,6 +257,7 @@ export default {
   async mount(root) {
     if (root.dataset.adminWired) return;
     root.dataset.adminWired = "1";
+    enableImageFallback(root);
 
     // Перерисовка сохраняет открытые формы (новый товар, марки, совместимость)
     const refresh = async () => {

@@ -10,6 +10,7 @@ import {
 } from "../data/repository.js";
 import { escapeHtml } from "../core/dom.js";
 import { getWebApp } from "../core/telegram.js";
+import { enableImageFallback } from "../core/images.js";
 
 const LEAD_ENDPOINT = "/api/lead";
 const BRAND_ORDER = ["BMW", "Audi", "Mercedes-Benz"];
@@ -196,6 +197,7 @@ export default {
     // Обработчики вешаем один раз: outlet остаётся тем же элементом между переходами
     if (root.dataset.catalogWired) return;
     root.dataset.catalogWired = "1";
+    enableImageFallback(root);
 
     root.addEventListener("click", (event) => {
       const cat = event.target.closest("[data-cat]");
