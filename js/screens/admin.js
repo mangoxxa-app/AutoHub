@@ -2,6 +2,7 @@
 // Экран доступен всем по адресу #admin, но данные отдаёт только сервер менеджеру.
 // Чтение и запись — через admin-api.js (сервер проверяет подпись Telegram).
 
+import { compressImage } from "../core/image-compress.js";
 import { clearRepositoryCache } from "../data/repository.js";
 import { getCategories, productPhotoUrl } from "../data/repository.js";
 import {
@@ -289,10 +290,10 @@ export default {
         return;
       }
       if (t.matches("[data-photo-for]") && t.files?.[0]) {
-        const file = t.files[0];
-        setNotice("info", "Загружаем фото…");
+        setNotice("info", "Сжимаем и загружаем фото…");
         await refresh();
         try {
+          const file = await compressImage(t.files[0]);
           await uploadPhoto(t.dataset.photoFor, file);
           setNotice("ok", "Фото добавлено");
         } catch (error) {
