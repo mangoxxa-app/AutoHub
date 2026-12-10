@@ -63,8 +63,10 @@ function priceLabel(p) {
   return `${value.toLocaleString("ru-RU", { maximumFractionDigits: digits })} ${money.currency}`;
 }
 
-function stockLabel(p) {
-  return p.stock_status === "in_stock" ? "В наличии" : "Под заказ";
+// Статус наличия: одинаковая форма для карточки и страницы товара
+function stockBadge(p) {
+  const ok = p.stock_status === "in_stock";
+  return `<span class="status ${ok ? "status--ok" : "status--order"}"><i class="status__dot" aria-hidden="true"></i>${ok ? "В наличии" : "Под заказ"}</span>`;
 }
 
 function chip(active, attrs, label) {
@@ -107,8 +109,8 @@ function seriesChips(products) {
 }
 
 function statusTag(p) {
-  if (p.stock_status === "in_stock") return `<span class="p-card__tag p-card__tag--ok">В наличии</span>`;
-  if (p.stock_status === "on_order") return `<span class="p-card__tag">Под заказ</span>`;
+  if (p.stock_status === "in_stock") return `<span class="p-card__tag p-card__tag--ok status status--ok"><i class="status__dot" aria-hidden="true"></i>В наличии</span>`;
+  if (p.stock_status === "on_order") return `<span class="p-card__tag status status--order"><i class="status__dot" aria-hidden="true"></i>Под заказ</span>`;
   return "";
 }
 
@@ -217,7 +219,7 @@ function productView(product, images, withOptions, fitment = []) {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>
         </button>
       </div>
-      <p class="price-line"><strong>${priceLabel(product)}</strong> <span class="muted">· ${stockLabel(product)}</span></p>
+      <p class="price-line"><strong>${priceLabel(product)}</strong> ${stockBadge(product)}</p>
       ${product.description ? `<p class="pinfo__desc">${escapeHtml(product.description)}</p>` : ""}
       ${fitmentBlock(fitment)}
     </div>
