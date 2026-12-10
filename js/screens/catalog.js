@@ -273,19 +273,41 @@ function currencySwitch() {
     `<button class="chip ${c === money.currency ? "chip--active" : ""}" data-currency="${c}" aria-pressed="${c === money.currency}">${c}</button>`).join("")}</div>`;
 }
 
+// Сколько фильтров выбрано (для счётчика у кнопки «Фильтры»)
+function activeFilterCount() {
+  return [state.categoryId, state.brand, state.series].filter(Boolean).length
+    + (state.inStock ? 1 : 0) + (state.myCarOnly && getMyCar() ? 1 : 0);
+}
+
+// Категории, марки, серии, наличие, валюта — в одном свёрнутом блоке
+function filtersBlock(categories, all) {
+  const count = activeFilterCount();
+  return `
+    <details class="filters" ${count ? "open" : ""}>
+      <summary class="filters__summary">Фильтры${count ? `<span class="filters__count">${count}</span>` : ""}</summary>
+      <div class="filters__body">
+        ${categoryChips(categories)}
+        ${brandChips(all)}
+        ${seriesChips(all)}
+        <div class="toolbar__row">
+          ${getMyCar() ? `<button class="chip ${state.myCarOnly ? "chip--active" : ""}" data-mycar aria-pressed="${state.myCarOnly}">Мой авто</button>` : ""}
+          <button class="chip ${state.inStock ? "chip--active" : ""}" data-instock aria-pressed="${state.inStock}">В наличии</button>
+        </div>
+        ${currencySwitch()}
+      </div>
+    </details>`;
+}
+
 function toolbar() {
   return `
     <div class="toolbar">
       <input class="search" type="search" data-search placeholder="Поиск по названию" value="${escapeHtml(state.query)}" autocomplete="off" enterkeyhint="search">
       <div class="toolbar__row">
-        ${getMyCar() ? `<button class="chip ${state.myCarOnly ? "chip--active" : ""}" data-mycar aria-pressed="${state.myCarOnly}">Мой авто</button>` : ""}
-        <button class="chip ${state.inStock ? "chip--active" : ""}" data-instock aria-pressed="${state.inStock}">В наличии</button>
         <select class="sort" data-sort aria-label="Сортировка">
           ${SORTS.map((o) => `<option value="${o.value}" ${state.sort === o.value ? "selected" : ""}>${o.label}</option>`).join("")}
         </select>
         ${hasActiveFilters() ? `<button class="link-back toolbar__reset" data-reset="1">Сбросить</button>` : ""}
       </div>
-      ${currencySwitch()}
       <div class="active-chips" data-chips>${activeChipsHtml()}</div>
     </div>`;
 }
@@ -304,13 +326,11 @@ async function listView(categories) {
   listCache = all;
   return `
     <h1>Каталог</h1>
-    ${categoryChips(categories)}
-    ${brandChips(all)}
-    ${seriesChips(all)}
+    ${filtersBlock(categories, all)}
     ${toolbar()}
     <div class="list-results">${productGrid(applyFilters(all))}</div>
     <details class="order order--general">
-      <summary class="btn btn--ghost order__btn">Не нашли? Напишите нам</summary>
+      <summary class="help-link">Не нашли? Напишите нам</summary>
       <p class="muted">Опишите, что ищете: марка, модель, деталь. Ответим в Telegram.</p>
       <a class="btn btn--ghost manager-link" href="${MANAGER_URL}" target="_blank" rel="noopener">Написать менеджеру</a>
       ${orderForm({ withOptions: false })}
