@@ -63,6 +63,21 @@ export async function setupBot(env, origin) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ menu_button: { type: "web_app", text: "Каталог", web_app: { url: appUrl } } }),
   }).then((r) => r.json()).catch(() => ({ ok: false }));
+  // Описание в пустом чате, короткое описание в профиле бота и команда /start (появляется кнопка «Старт»)
+  const JSONH = { "content-type": "application/json" };
+  const about = await fetch(API(env.BOT_TOKEN, "setMyDescription"), {
+    method: "POST", headers: JSONH,
+    body: JSON.stringify({ description: "AUTO HUB — каталог рулей и деталей для BMW, Audi и Mercedes-Benz.\n\nНажмите «Старт» или кнопку «Каталог» внизу: фото, цены, наличие и подбор по вашему авто." }),
+  }).then((r) => r.json()).catch(() => ({ ok: false }));
+  await fetch(API(env.BOT_TOKEN, "setMyShortDescription"), {
+    method: "POST", headers: JSONH,
+    body: JSON.stringify({ short_description: "Каталог рулей и деталей BMW, Audi, Mercedes-Benz" }),
+  }).catch(() => {});
+  await fetch(API(env.BOT_TOKEN, "setMyCommands"), {
+    method: "POST", headers: JSONH,
+    body: JSON.stringify({ commands: [{ command: "start", description: "Открыть каталог" }] }),
+  }).catch(() => {});
   if (!hook.ok || !menu.ok) return { error: "telegram", status: 502 };
+  if (!about.ok) return { ok: true, warning: "description" };
   return { ok: true };
 }
