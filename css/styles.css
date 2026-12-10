@@ -1074,3 +1074,21 @@ h2 { font-weight: 700; letter-spacing: -0.01em; }
 .catalog-screen .search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
 .catalog-screen .search:focus, .catalog-screen .search:focus-visible { outline: none; border-color: rgba(var(--brand-rgb), 0.5); box-shadow: 0 0 0 3px rgba(var(--brand-rgb), 0.12); }
 .catalog-screen .active-chips .chip--removable { background: transparent; color: var(--text-strong); border: 1px solid rgba(var(--brand-rgb), 0.45); box-shadow: none; font-weight: 600; }
+
+/* Профиль: ровные блоки, строки со стрелкой, единые отступы (только профиль) */
+.profile-screen { display: grid; gap: 12px; }
+.profile-screen .tile {
+  background: var(--surface-1); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 18px;
+  padding: 16px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04); transition: background-color var(--t-base) var(--ease);
+}
+.profile-screen .tile strong { font-size: var(--fs-md); color: var(--text-strong); }
+.profile-screen .tile small { font-size: var(--fs-sm); }
+.profile-screen .profile-link {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; color: inherit; text-decoration: none;
+}
+.profile-screen .profile-link > span { display: grid; gap: 4px; }
+.profile-screen .profile-link::after { content: "›"; font-size: 22px; line-height: 1; color: var(--dark-muted); }
+.profile-screen .profile-link:active { background: rgba(255, 255, 255, 0.04); }
+.profile-screen .profile-card { padding: 18px; }
+.profile-screen .profile-card small { font-size: var(--fs-sm); color: var(--dark-muted); }
+.profile-screen > .btn { margin-top: 4px; }
