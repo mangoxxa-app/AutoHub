@@ -379,7 +379,8 @@ async function renderContent() {
           getProductFitment(product.id),
         ]);
         const category = categories.find((c) => c.id === product.category_id);
-        return productView(product, images, category?.title === WHEEL_CATEGORY_TITLE, fitment);
+        // Подогрев и цвет рамки теперь указаны в самом товаре (отдельными позициями), поэтому в заявке их не спрашиваем
+        return productView(product, images, false, fitment);
       }
       state.productId = null;
     }
