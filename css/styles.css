@@ -1062,3 +1062,10 @@ h2 { font-weight: 700; letter-spacing: -0.01em; }
 .catalog-screen .order__btn { display: flex; justify-content: space-between; align-items: center; text-align: left; }
 .catalog-screen .order__price { font-weight: 800; letter-spacing: -0.01em; }
 
+
+/* Пустой результат поиска в каталоге */
+.catalog-screen .empty-results { display: grid; justify-items: center; text-align: center; gap: 10px; padding: 28px 12px 8px; }
+.catalog-screen .empty-results h2 { margin: 0; padding: 0; font-size: var(--fs-xl); letter-spacing: -0.02em; }
+.catalog-screen .empty-results h2::before { display: none; }
+.catalog-screen .empty-results p { margin: 0 0 6px; max-width: 30ch; line-height: 1.5; font-size: var(--fs-base); }
+.catalog-screen .empty-results .btn { width: 100%; max-width: 280px; }

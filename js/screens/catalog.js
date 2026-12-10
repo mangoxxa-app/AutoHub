@@ -140,7 +140,13 @@ export function productCard(p) {
 
 function productGrid(products) {
   if (!products.length) {
-    return `<p class="muted">Товаров по этим фильтрам пока нет. Они появятся после заполнения каталога.</p>`;
+    return `
+      <div class="empty-results">
+        <h2>Ничего не найдено</h2>
+        <p class="muted">Попробуйте изменить фильтры или поиск. Если нужной детали нет, напишите нам, подскажем.</p>
+        ${hasActiveFilters() ? `<button class="btn btn--ghost btn--small" type="button" data-reset="1">Сбросить фильтры</button>` : ""}
+        <a class="btn btn--small" href="${MANAGER_URL}" target="_blank" rel="noopener">Написать менеджеру</a>
+      </div>`;
   }
   return `<div class="grid-products">${products.map(productCard).join("")}</div>`;
 }
