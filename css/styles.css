@@ -1129,3 +1129,4 @@ h2 { font-weight: 700; letter-spacing: -0.01em; }
 .adm-block { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; background: var(--surface-1); margin: 12px 0; }
 .adm-rate { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
 .adm-card .link-btn { font-size: var(--fs-sm); }
+.fav-count { margin: -6px 0 14px; font-size: var(--fs-sm); color: #7d8691; letter-spacing: 0.01em; }

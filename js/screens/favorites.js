@@ -33,7 +33,9 @@ export default {
     const body = products.length
       ? `<div class="grid-products">${products.map(productCard).join("")}</div>`
       : emptyState();
-    return `<div class="fav-screen"><h1>Избранное</h1><div class="fav-list">${body}</div></div>`;
+    const count = products.length;
+    const sub = count ? `<p class="fav-count">${count} ${count === 1 ? "товар" : count < 5 ? "товара" : "товаров"}</p>` : "";
+    return `<div class="fav-screen"><h1>Избранное</h1>${sub}<div class="fav-list">${body}</div></div>`;
   },
 
   async mount(root) {
