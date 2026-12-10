@@ -6,8 +6,13 @@ import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "../core/config.js";
 
 // Кэш чтения в памяти: переход между вкладками не запрашивает данные заново.
 // Живёт CACHE_TTL_MS; после правок в админке вызывается clearRepositoryCache().
-const CACHE_TTL_MS = 2 * 60 * 1000;
+const CACHE_TTL_MS = 10 * 60 * 1000;
 const cache = new Map();
+
+// Фоновый прогрев данных каталога: к моменту открытия каталога список уже в кэше.
+export function prefetchCatalog() {
+  return Promise.allSettled([getCategories(), getProductsWithSeries({}), getRates()]);
+}
 
 export function clearRepositoryCache() {
   cache.clear();

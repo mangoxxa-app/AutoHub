@@ -2,6 +2,7 @@
 
 import { initTelegram } from "./core/telegram.js";
 import { createRouter } from "./core/router.js";
+import { prefetchCatalog } from "./data/repository.js";
 // Экраны грузятся по требованию (см. router.js). admin — не в нижнем меню: открывается по ссылке из профиля менеджера.
 const routes = {
   home: () => import("./screens/home.js"),
@@ -21,3 +22,6 @@ const router = createRouter({
 });
 
 router.start();
+
+// Прогрев каталога после первого показа, чтобы переход в каталог не ждал сеть
+setTimeout(() => prefetchCatalog(), 800);
