@@ -1093,3 +1093,15 @@ h2 { font-weight: 700; letter-spacing: -0.01em; }
 .profile-screen .profile-card small { font-size: var(--fs-sm); color: var(--dark-muted); }
 .profile-screen > .btn { margin-top: 4px; }
 .profile-screen .profile-link { flex-direction: row; text-align: left; justify-items: initial; }
+
+/* Страница товара: спокойная шапка, аккуратные блоки и подписи */
+.catalog-screen .link-back[data-back] { color: var(--dark-muted); font-size: var(--fs-sm); letter-spacing: 0.02em; padding: 10px 0 2px; }
+.catalog-screen .link-back[data-back]:hover, .catalog-screen .link-back[data-back]:active { color: var(--text-strong); }
+.catalog-screen .pinfo { padding: 0 2px; }
+.catalog-screen .pinfo__head { align-items: center; }
+.catalog-screen .pinfo__head h1 { font-size: var(--fs-xl); font-weight: 700; line-height: 1.25; }
+.catalog-screen .pinfo__desc { font-size: var(--fs-base); line-height: 1.6; color: #a4acb5; }
+.catalog-screen .fit { border-top-color: rgba(255, 255, 255, 0.08); padding-top: 18px; }
+.catalog-screen .fit__title { font-size: var(--fs-md); letter-spacing: -0.01em; }
+.catalog-screen .fit__tag { border-color: rgba(255, 255, 255, 0.10); background: var(--surface-2); font-size: var(--fs-sm); padding: 6px 12px; }
+.catalog-screen .manager-link { margin-top: 10px; }
