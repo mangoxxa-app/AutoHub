@@ -1130,3 +1130,25 @@ h2 { font-weight: 700; letter-spacing: -0.01em; }
 .adm-rate { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
 .adm-card .link-btn { font-size: var(--fs-sm); }
 .fav-count { margin: -6px 0 14px; font-size: var(--fs-sm); color: #7d8691; letter-spacing: 0.01em; }
+
+/* ===== Инструкция: тот же стиль, что каталог (только .guide-screen) ===== */
+.guide-screen { --brand: var(--accent); }
+.guide-screen h1 { letter-spacing: -0.02em; margin: 4px 0 18px; }
+.guide-screen .panel { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 16px; margin-bottom: 14px; }
+.guide-screen .panel__title { font-size: var(--fs-lg); letter-spacing: -0.01em; margin: 0 0 14px; padding: 0; }
+.guide-screen .panel__title::before { display: none; }
+.guide-screen .how__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; counter-reset: step; }
+.guide-screen .how__steps li { counter-increment: step; display: grid; gap: 2px; padding-left: 44px; position: relative; }
+.guide-screen .how__steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,122,26,0.14); color: var(--accent); font-weight: 700; font-size: var(--fs-sm); }
+.guide-screen .how__steps strong { font-size: var(--fs-base); }
+.guide-screen .info__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.guide-screen .info__list li { display: grid; gap: 2px; font-size: var(--fs-base); }
+.guide-screen .faq { display: grid; gap: 8px; }
+.guide-screen .faq__item { border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); padding: 0 14px; }
+.guide-screen .faq__item[open] { border-color: rgba(255,122,26,0.35); }
+.guide-screen .faq__item summary { cursor: pointer; list-style: none; padding: 14px 0; font-size: var(--fs-base); font-weight: 600; display: flex; justify-content: space-between; gap: 10px; }
+.guide-screen .faq__item summary::-webkit-details-marker { display: none; }
+.guide-screen .faq__item summary::after { content: "+"; color: var(--accent); font-size: var(--fs-lg); line-height: 1; transition: transform var(--t-base) var(--ease); }
+.guide-screen .faq__item[open] summary::after { transform: rotate(45deg); }
+.guide-screen .faq__item p { margin: 0 0 14px; line-height: 1.55; font-size: var(--fs-sm); }
+.guide-screen > .btn { display: flex; width: 100%; justify-content: center; align-items: center; min-height: 50px; border-radius: 14px; }
