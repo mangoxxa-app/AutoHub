@@ -301,12 +301,14 @@ export default {
 
     // Перерисовка сохраняет открытые формы (новый товар, марки, совместимость)
     const refresh = async () => {
+      const y = window.scrollY;
       const open = new Set([...root.querySelectorAll("details[open][data-key]")].map((d) => d.dataset.key));
       root.innerHTML = await this.render();
       root.querySelectorAll("details[data-key]").forEach((d) => {
         if (open.has(d.dataset.key)) d.open = true;
       });
-      window.scrollTo(0, 0);
+      // Остаёмся на том же месте, где были (не прыгаем вверх после сохранения или загрузки фото)
+      window.scrollTo(0, y);
     };
 
     // Поиск: перерисовываем только список из кеша, без запросов и без потери фокуса
