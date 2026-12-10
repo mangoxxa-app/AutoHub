@@ -213,6 +213,20 @@ function fitmentBlock(fitment) {
     </section>`;
 }
 
+// Описание товара: строка «Особенности: …» выводится плашками, остальной текст — обычным абзацем
+function featuresBlock(description) {
+  if (!description) return "";
+  const lines = description.split("\n").map((l) => l.trim()).filter(Boolean);
+  const featureLine = lines.find((l) => /^особенности\s*:/i.test(l));
+  const text = lines.filter((l) => l !== featureLine).join(" ");
+  const features = featureLine
+    ? featureLine.replace(/^особенности\s*:/i, "").split(",").map((f) => f.trim()).filter(Boolean)
+    : [];
+  return `
+    ${features.length ? `<ul class="pfeat">${features.map((f) => `<li>${escapeHtml(f)}</li>`).join("")}</ul>` : ""}
+    ${text ? `<p class="pinfo__desc">${escapeHtml(text)}</p>` : ""}`;
+}
+
 function productView(product, images, withOptions, fitment = []) {
   const fav = isFavorite(product.id);
   return `
@@ -226,7 +240,7 @@ function productView(product, images, withOptions, fitment = []) {
         </button>
       </div>
       <p class="price-line"><strong>${priceLabel(product)}</strong> ${stockBadge(product)}</p>
-      ${product.description ? `<p class="pinfo__desc">${escapeHtml(product.description)}</p>` : ""}
+      ${featuresBlock(product.description)}
       ${fitmentBlock(fitment)}
     </div>
     <details class="order">

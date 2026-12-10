@@ -93,6 +93,13 @@ function productCard(p, categories, tree) {
 
       <div class="adm-row adm-row--title">
         <label class="adm-field adm-field--title">
+          <span>Описание и особенности (строка «Особенности: …» через запятую)</span>
+          <textarea rows="3" maxlength="2000" data-desc-input="${escapeHtml(p.id)}">${escapeHtml(p.description ?? "")}</textarea>
+        </label>
+        <button class="btn btn--small" type="button" data-save-desc="${escapeHtml(p.id)}">Сохранить описание</button>
+      </div>
+      <div class="adm-row adm-row--title">
+        <label class="adm-field adm-field--title">
           <span>Название</span>
           <input type="text" maxlength="200" value="${escapeHtml(p.title ?? "")}" data-title-input="${escapeHtml(p.id)}">
         </label>
@@ -334,6 +341,18 @@ export default {
     root.addEventListener("click", async (event) => {
       const btn = event.target.closest("button");
       if (!btn) return;
+
+      if (btn.dataset.saveDesc) {
+        const input = root.querySelector(`[data-desc-input="${btn.dataset.saveDesc}"]`);
+        const description = input.value.trim() || null;
+        try {
+          await updateProduct(btn.dataset.saveDesc, { description });
+          setNotice("ok", "Описание сохранено");
+        } catch (error) {
+          setNotice("error", errorText(error));
+        }
+        return refresh();
+      }
 
       if (btn.dataset.saveTitle) {
         const input = root.querySelector(`[data-title-input="${btn.dataset.saveTitle}"]`);
