@@ -1092,3 +1092,4 @@ h2 { font-weight: 700; letter-spacing: -0.01em; }
 .profile-screen .profile-card { padding: 18px; }
 .profile-screen .profile-card small { font-size: var(--fs-sm); color: var(--dark-muted); }
 .profile-screen > .btn { margin-top: 4px; }
+.profile-screen .profile-link { flex-direction: row; text-align: left; justify-items: initial; }
