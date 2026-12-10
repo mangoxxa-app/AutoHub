@@ -86,8 +86,10 @@ export default {
         <div data-car-slot>${carSection(getMyCar())}</div>
         ${leadsBlock(leads)}
         <a class="tile profile-link" href="#favorites">
-          <strong>Избранное</strong>
-          <small class="muted">Сохранено товаров: ${getFavorites().length}</small>
+          <span>
+            <strong>Избранное</strong>
+            <small class="muted">Сохранено товаров: ${getFavorites().length}</small>
+          </span>
         </a>
         <a class="btn btn--ghost" href="${MANAGER_URL}" target="_blank" rel="noopener">Написать менеджеру</a>
         ${manager ? `<a class="btn" href="#admin">Управление каталогом</a>` : ""}
