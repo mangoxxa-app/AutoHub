@@ -1054,3 +1054,11 @@ h2 { font-weight: 700; letter-spacing: -0.01em; }
 }
 .catalog-screen .help-link::-webkit-details-marker { display: none; }
 
+/* Липкая кнопка «Заказать» на странице товара: видна при прокрутке, пока форма свёрнута */
+.catalog-screen .order:not(.order--general):not([open]) {
+  position: sticky; bottom: calc(var(--nav-h) + var(--safe-b) + 10px); z-index: 20; margin-top: 18px;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55));
+}
+.catalog-screen .order__btn { display: flex; justify-content: space-between; align-items: center; text-align: left; }
+.catalog-screen .order__price { font-weight: 800; letter-spacing: -0.01em; }
+

@@ -224,7 +224,7 @@ function productView(product, images, withOptions, fitment = []) {
       ${fitmentBlock(fitment)}
     </div>
     <details class="order">
-      <summary class="btn order__btn">Заказать</summary>
+      <summary class="btn order__btn"><span>Заказать</span><span class="order__price">${priceLabel(product)}</span></summary>
       ${orderForm({ withOptions })}
     </details>
     <a class="btn btn--ghost manager-link" href="${MANAGER_URL}" target="_blank" rel="noopener">Написать менеджеру</a>`;
