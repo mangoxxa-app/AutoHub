@@ -91,6 +91,13 @@ function productCard(p, categories, tree) {
         </div>
       </div>
 
+      <div class="adm-row adm-row--title">
+        <label class="adm-field adm-field--title">
+          <span>Название</span>
+          <input type="text" maxlength="200" value="${escapeHtml(p.title ?? "")}" data-title-input="${escapeHtml(p.id)}">
+        </label>
+        <button class="btn btn--small" type="button" data-save-title="${escapeHtml(p.id)}">Сохранить название</button>
+      </div>
       <div class="adm-row">
         <label class="adm-field adm-field--price">
           <span>Цена, BYN</span>
@@ -327,6 +334,22 @@ export default {
     root.addEventListener("click", async (event) => {
       const btn = event.target.closest("button");
       if (!btn) return;
+
+      if (btn.dataset.saveTitle) {
+        const input = root.querySelector(`[data-title-input="${btn.dataset.saveTitle}"]`);
+        const title = input.value.trim();
+        if (title.length < 2 || title.length > 200) {
+          setNotice("error", "Название от 2 до 200 символов");
+          return refresh();
+        }
+        try {
+          await updateProduct(btn.dataset.saveTitle, { title });
+          setNotice("ok", "Название сохранено");
+        } catch (error) {
+          setNotice("error", errorText(error));
+        }
+        return refresh();
+      }
 
       if (btn.dataset.savePrice) {
         const input = root.querySelector(`[data-price-input="${btn.dataset.savePrice}"]`);
