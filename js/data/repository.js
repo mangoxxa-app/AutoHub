@@ -117,9 +117,18 @@ export async function getProducts({ categoryId = null, limit = 60 } = {}) {
 export async function getProduct(id) {
   const rows = await select(
     "products",
-    `select=id,title,description,price,currency,price_type,stock_status,category_id&id=eq.${encodeURIComponent(id)}&is_visible=eq.true&limit=1`
+    `select=id,title,description,price,currency,price_type,stock_status,category_id,specs&id=eq.${encodeURIComponent(id)}&is_visible=eq.true&limit=1`
   );
   return rows[0] ?? null;
+}
+
+// Определения характеристик категории (порядок задаётся sort_order)
+export async function getSpecDefinitions(categoryId) {
+  if (!categoryId) return [];
+  return select(
+    "spec_definitions",
+    `select=key,label,kind,true_label,false_label&category_id=eq.${encodeURIComponent(categoryId)}&is_active=eq.true&order=sort_order.asc`
+  );
 }
 
 // Совместимость товара: группы «марка → модели» для блока «Подходит к».

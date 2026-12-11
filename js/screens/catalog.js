@@ -7,6 +7,7 @@ import {
   getProduct,
   getProductImages,
   getProductFitment,
+  getSpecDefinitions,
   productPhotoUrl,
 } from "../data/repository.js";
 import { escapeHtml } from "../core/dom.js";
@@ -227,7 +228,19 @@ function featuresBlock(description) {
     ${text ? `<p class="pinfo__desc">${escapeHtml(text)}</p>` : ""}`;
 }
 
-function productView(product, images, withOptions, fitment = []) {
+// Характеристики товара: показываем только заполненные (да/нет — подпись «С…» / «Без…»; текст — «Название: значение»)
+function specsBlock(specs, defs) {
+  if (!specs || !defs?.length) return "";
+  const items = defs.map((d) => {
+    const v = specs[d.key];
+    if (v === undefined || v === null || v === "") return "";
+    const text = d.kind === "bool" ? (v === true ? d.true_label : d.false_label) : `${d.label}: ${v}`;
+    return text ? `<li>${escapeHtml(text)}</li>` : "";
+  }).join("");
+  return items ? `<h3 class="pspec__title">Характеристики</h3><ul class="pfeat">${items}</ul>` : "";
+}
+
+function productView(product, images, withOptions, fitment = [], specDefs = []) {
   const fav = isFavorite(product.id);
   return `
     <button class="link-back" data-back="1">← Назад к списку</button>
@@ -242,6 +255,7 @@ function productView(product, images, withOptions, fitment = []) {
       <p class="price-line"><strong>${priceLabel(product)}</strong> ${stockBadge(product)}</p>
       ${featuresBlock(product.description)}
       ${fitmentBlock(fitment)}
+      ${specsBlock(product.specs, specDefs)}
     </div>
     <details class="order">
       <summary class="btn order__btn"><span>Заказать</span><span class="order__price">${priceLabel(product)}</span></summary>
@@ -387,14 +401,15 @@ async function renderContent() {
       const product = await getProduct(state.productId);
       if (product) {
         state.productTitle = product.title;
-        const [images, categories, fitment] = await Promise.all([
+        const [images, categories, fitment, specDefs] = await Promise.all([
           getProductImages(product.id),
           getCategories(),
           getProductFitment(product.id),
+          getSpecDefinitions(product.category_id),
         ]);
         const category = categories.find((c) => c.id === product.category_id);
         // Подогрев и цвет рамки теперь указаны в самом товаре (отдельными позициями), поэтому в заявке их не спрашиваем
-        return productView(product, images, false, fitment);
+        return productView(product, images, false, fitment, specDefs);
       }
       state.productId = null;
     }

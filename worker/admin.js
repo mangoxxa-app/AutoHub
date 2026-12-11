@@ -51,6 +51,20 @@ async function readBody(request) {
   }
 }
 
+// Характеристики товара: { ключ: true | false | строка }. Пустые значения удаляются.
+function normalizeSpecs(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const out = {};
+  for (const [key, val] of Object.entries(value)) {
+    if (!/^[a-z_]{2,40}$/.test(key)) return null;
+    if (val === null || val === "") continue;
+    if (typeof val === "boolean") out[key] = val;
+    else if (typeof val === "string" && val.trim().length <= 200) out[key] = val.trim();
+    else return null;
+  }
+  return out;
+}
+
 function checkFields(fields) {
   for (const [key, value] of Object.entries(fields)) {
     if (value === undefined) continue;
@@ -68,7 +82,7 @@ function checkFields(fields) {
 async function listProducts(env) {
   const products = await sb(
     env,
-    "products?select=id,sku,title,description,price,currency,price_type,stock_status,is_visible,is_popular,category_id,product_images(id,storage_path,is_main,sort_order),product_fitment(generation_id)&order=created_at.desc&limit=500",
+    "products?select=id,sku,title,description,price,currency,price_type,stock_status,is_visible,is_popular,category_id,specs,product_images(id,storage_path,is_main,sort_order),product_fitment(generation_id)&order=created_at.desc&limit=500",
     { method: "GET" }
   );
   return products.map((p) => ({
@@ -83,6 +97,11 @@ async function updateProduct(env, body) {
   const fields = {};
   for (const key of ["title", "price", "is_visible", "is_popular", "description", "stock_status"]) {
     if (body[key] !== undefined) fields[key] = body[key];
+  }
+  if (body.specs !== undefined) {
+    const specs = normalizeSpecs(body.specs);
+    if (!specs) return { error: "invalid_specs", status: 400 };
+    fields.specs = specs;
   }
   if (Object.keys(fields).length === 0) return { error: "nothing", status: 400 };
   const bad = checkFields(fields);
@@ -116,12 +135,13 @@ async function createProduct(env, body) {
 
 // Дерево марок, моделей и поколений для выбора совместимости
 async function catalogTree(env) {
-  const [brands, models, generations] = await Promise.all([
+  const [brands, models, generations, spec_definitions] = await Promise.all([
     sb(env, "brands?select=id,name&order=name.asc", { method: "GET" }),
     sb(env, "models?select=id,name,brand_id&order=name.asc", { method: "GET" }),
     sb(env, "generations?select=id,name,model_id&order=sort_order.asc", { method: "GET" }),
+    sb(env, "spec_definitions?select=id,category_id,key,label,kind,true_label,false_label,sort_order,is_active&is_active=eq.true&order=sort_order.asc", { method: "GET" }),
   ]);
-  return { brands, models, generations };
+  return { brands, models, generations, spec_definitions };
 }
 
 async function createBrand(env, body) {
