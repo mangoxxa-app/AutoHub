@@ -149,8 +149,6 @@ function productCard(p, categories, tree) {
             <input type="text" maxlength="200" value="${escapeHtml(p.title ?? "")}" data-title-input="${escapeHtml(p.id)}"></label>
           <label class="adm-field"><span>Цена, BYN</span>
             <input type="number" min="0" step="1" inputmode="numeric" value="${escapeHtml(p.price ?? "")}" data-price-input="${escapeHtml(p.id)}"></label>
-          <label class="adm-field"><span>Описание (строка «Особенности: …» через запятую)</span>
-            <textarea rows="3" maxlength="2000" data-desc-input="${escapeHtml(p.id)}">${escapeHtml(p.description ?? "")}</textarea></label>
           <p class="adm-block-label">Подходит для</p>
           <div class="adm-fit" data-fit-for="${escapeHtml(p.id)}">
             ${fitmentBox(tree, fitmentSelectedFor(p, tree), `fit-${p.id}`)}
@@ -201,7 +199,6 @@ function newProductForm(categories, tree) {
         <label class="field"><span>Наличие</span>
           <select name="stock_status"><option value="on_order">Под заказ</option><option value="in_stock">В наличии</option></select>
         </label>
-        <label class="field"><span>Описание (необязательно)</span><textarea name="description" rows="3" maxlength="2000"></textarea></label>
         <p class="muted small">Подходит для:</p>
         <div class="adm-fit" data-new-fit>${fitmentBox(tree, new Set(), "new-fit")}</div>
         <button class="btn" type="submit">Создать товар</button>
@@ -406,9 +403,8 @@ export default {
       const p = cardById(id);
       const title = root.querySelector(`[data-title-input="${CSS.escape(id)}"]`).value.trim();
       const priceRaw = root.querySelector(`[data-price-input="${CSS.escape(id)}"]`).value;
-      const description = root.querySelector(`[data-desc-input="${CSS.escape(id)}"]`).value.trim() || null;
       if (title.length < 3) return cardStatus(id, "Название — не короче 3 символов", "error");
-      const fields = { title, description, specs: collectSpecs(id) };
+      const fields = { title, specs: collectSpecs(id) };
       if (priceRaw !== "") {
         const price = Number(priceRaw);
         if (!(price >= 0 && price < 1e6)) return cardStatus(id, messages.invalid_price, "error");
@@ -420,7 +416,7 @@ export default {
       try {
         await updateProduct(id, fields);
         if (fitChanged) await setFitment(id, ids);
-        Object.assign(p, { title, description, specs: fields.specs });
+        Object.assign(p, { title, specs: fields.specs });
         if (fields.price !== undefined) Object.assign(p, { price: fields.price, price_type: "fixed" });
         if (fitChanged) p.fitment_ids = ids;
         rerenderCard(id);
@@ -481,18 +477,6 @@ export default {
         try {
           await updateProduct(btn.dataset.stock, { stock_status: value });
           setNotice("ok", value === "in_stock" ? "Отмечено: в наличии" : "Отмечено: под заказ");
-        } catch (error) {
-          setNotice("error", errorText(error));
-        }
-        return refresh();
-      }
-
-      if (btn.dataset.saveDesc) {
-        const input = root.querySelector(`[data-desc-input="${btn.dataset.saveDesc}"]`);
-        const description = input.value.trim() || null;
-        try {
-          await updateProduct(btn.dataset.saveDesc, { description });
-          setNotice("ok", "Описание сохранено");
         } catch (error) {
           setNotice("error", errorText(error));
         }
@@ -660,7 +644,6 @@ export default {
         category_id: f.category_id.value,
         price: f.price.value === "" ? NaN : Number(f.price.value),
         stock_status: f.stock_status.value,
-        description: f.description.value.trim() || null,
       };
       if (fields.title.length < 3) return (status.textContent = messages.invalid_title);
       if (!/^[A-Za-z0-9-]{2,40}$/.test(fields.sku)) return (status.textContent = messages.invalid_sku);
