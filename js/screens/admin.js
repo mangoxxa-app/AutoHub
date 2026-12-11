@@ -3,7 +3,7 @@
 // Чтение и запись — через admin-api.js (сервер проверяет подпись Telegram).
 
 import { compressImage } from "../core/image-compress.js";
-import { getRates, clearRepositoryCache } from "../data/repository.js";
+import { getRates, clearRepositoryCache, naturalOrder } from "../data/repository.js";
 import { setRate, setupBot } from "../data/admin-api.js";
 import { getCategories, productPhotoUrl } from "../data/repository.js";
 import {
@@ -211,13 +211,15 @@ function newProductForm(categories, tree) {
 function fitmentBox(tree, selected, fieldName) {
   if (!tree.brands.length) return `<p class="muted small">Марок пока нет. Добавьте их в разделе «Марки и модели».</p>`;
   return tree.brands.map((brand) => {
-    const models = tree.models.filter((m) => m.brand_id === brand.id);
+    const models = tree.models.filter((m) => m.brand_id === brand.id).sort((a, b) => naturalOrder(a.name, b.name));
     if (!models.length) return "";
     return `
       <fieldset class="adm-fit__brand">
         <legend>${escapeHtml(brand.name)}</legend>
         ${models.map((m) => {
-          const gens = tree.generations.filter((g) => g.model_id === m.id);
+          const gens = tree.generations
+            .filter((g) => g.model_id === m.id)
+            .sort((a, b) => (a.name === "Все поколения" ? -1 : b.name === "Все поколения" ? 1 : naturalOrder(a.name, b.name)));
           return gens.map((g) => `
             <label class="adm-check">
               <input type="checkbox" name="${fieldName}" value="${escapeHtml(g.id)}" ${selected.has(g.id) ? "checked" : ""}>
