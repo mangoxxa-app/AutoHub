@@ -74,10 +74,8 @@ function productCard(p, categories, tree) {
   const main = mainPhoto(p);
   const photos = p.product_images || [];
   const cat = categories.find((c) => c.id === p.category_id);
-  const badges = [
-    p.is_visible ? "" : `<span class="adm-badge adm-badge--off">Скрыт</span>`,
-    p.stock_status === "in_stock" ? "" : `<span class="adm-badge">Под заказ</span>`,
-  ].join("");
+  const inStock = p.stock_status === "in_stock";
+  const seg = (value, label, on) => `<button type="button" class="adm-seg__btn ${on ? "is-on" : ""}" data-stock="${escapeHtml(p.id)}" data-value="${value}" aria-pressed="${on}">${label}</button>`;
   return `
     <article class="adm-card ${p.is_visible ? "" : "adm-card--off"}" data-product="${escapeHtml(p.id)}">
       <div class="adm-card__head">
@@ -86,35 +84,21 @@ function productCard(p, categories, tree) {
           : `<div class="adm-thumb adm-thumb--empty" aria-hidden="true">нет фото</div>`}
         <div class="adm-card__meta">
           <strong>${escapeHtml(p.title)}</strong>
-          <small class="muted">${escapeHtml(p.sku)}${cat ? ` · ${escapeHtml(cat.title)}` : ""}</small>
-          <div class="adm-badges">${badges}</div>
+          <small class="muted">${escapeHtml(p.sku)}${cat ? ` · ${escapeHtml(cat.title)}` : ""} · ${money(p)}</small>
+          <div class="adm-badges">
+            ${p.is_visible ? "" : `<span class="adm-badge adm-badge--off">Скрыт</span>`}
+            ${p.is_popular ? `<span class="adm-badge">Популярный</span>` : ""}
+          </div>
         </div>
       </div>
 
-      <div class="adm-row adm-row--title">
-        <label class="adm-field adm-field--title">
-          <span>Описание и особенности (строка «Особенности: …» через запятую)</span>
-          <textarea rows="3" maxlength="2000" data-desc-input="${escapeHtml(p.id)}">${escapeHtml(p.description ?? "")}</textarea>
-        </label>
-        <button class="btn btn--small" type="button" data-save-desc="${escapeHtml(p.id)}">Сохранить описание</button>
+      <div class="adm-block-label">Наличие</div>
+      <div class="adm-seg">
+        ${seg("in_stock", "В наличии", inStock)}
+        ${seg("on_order", "Под заказ", !inStock)}
       </div>
-      <div class="adm-row adm-row--title">
-        <label class="adm-field adm-field--title">
-          <span>Название</span>
-          <input type="text" maxlength="200" value="${escapeHtml(p.title ?? "")}" data-title-input="${escapeHtml(p.id)}">
-        </label>
-        <button class="btn btn--small" type="button" data-save-title="${escapeHtml(p.id)}">Сохранить название</button>
-      </div>
-      <div class="adm-row">
-        <label class="adm-field adm-field--price">
-          <span>Цена, BYN</span>
-          <input type="number" min="0" step="1" inputmode="numeric" value="${escapeHtml(p.price ?? "")}" data-price-input="${escapeHtml(p.id)}">
-        </label>
-        <button class="btn btn--small" type="button" data-save-price="${escapeHtml(p.id)}">Сохранить цену</button>
-      </div>
-      <p class="muted small">Сейчас: ${money(p)}</p>
 
-      <div class="adm-row">
+      <div class="adm-row adm-row--quick">
         <button class="btn btn--ghost btn--small" type="button" data-toggle="${escapeHtml(p.id)}" data-visible="${p.is_visible ? "1" : "0"}">
           ${p.is_visible ? "Скрыть из каталога" : "Показать в каталоге"}
         </button>
@@ -123,30 +107,62 @@ function productCard(p, categories, tree) {
         </button>
       </div>
 
-      <details class="adm-fit-wrap" data-key="fit-${escapeHtml(p.id)}">
-        <summary class="link-btn">Совместимость: ${(p.fitment_ids || []).length} поколений</summary>
+      <details class="adm-section" data-key="price-${escapeHtml(p.id)}">
+        <summary>Цена</summary>
+        <div class="adm-row">
+          <label class="adm-field adm-field--price">
+            <span>Цена, BYN</span>
+            <input type="number" min="0" step="1" inputmode="numeric" value="${escapeHtml(p.price ?? "")}" data-price-input="${escapeHtml(p.id)}">
+          </label>
+          <button class="btn btn--small" type="button" data-save-price="${escapeHtml(p.id)}">Сохранить цену</button>
+        </div>
+      </details>
+
+      <details class="adm-section" data-key="text-${escapeHtml(p.id)}">
+        <summary>Название и описание</summary>
+        <div class="adm-row adm-row--title">
+          <label class="adm-field adm-field--title">
+            <span>Название</span>
+            <input type="text" maxlength="200" value="${escapeHtml(p.title ?? "")}" data-title-input="${escapeHtml(p.id)}">
+          </label>
+          <button class="btn btn--small" type="button" data-save-title="${escapeHtml(p.id)}">Сохранить название</button>
+        </div>
+        <div class="adm-row adm-row--title">
+          <label class="adm-field adm-field--title">
+            <span>Описание (строка «Особенности: …» через запятую)</span>
+            <textarea rows="3" maxlength="2000" data-desc-input="${escapeHtml(p.id)}">${escapeHtml(p.description ?? "")}</textarea>
+          </label>
+          <button class="btn btn--small" type="button" data-save-desc="${escapeHtml(p.id)}">Сохранить описание</button>
+        </div>
+      </details>
+
+      <details class="adm-section" data-key="fit-${escapeHtml(p.id)}">
+        <summary>Совместимость: ${(p.fitment_ids || []).length} поколений</summary>
         <div class="adm-fit" data-fit-for="${escapeHtml(p.id)}">
           ${fitmentBox(tree, fitmentSelectedFor(p, tree), `fit-${p.id}`)}
           <button class="btn btn--small" type="button" data-save-fit="${escapeHtml(p.id)}">Сохранить совместимость</button>
         </div>
       </details>
 
-      <div class="adm-photos">
-        ${photos.map((ph) => `
-          <div class="adm-photo ${ph.is_main ? "adm-photo--main" : ""}">
-            <img src="${escapeHtml(productPhotoUrl(ph.storage_path))}" alt="" loading="lazy">
-            <div class="adm-photo__actions">
-              ${ph.is_main
-                ? `<span class="adm-badge">Главное</span>`
-                : `<button type="button" class="link-btn" data-main="${escapeHtml(ph.id)}" data-product-id="${escapeHtml(p.id)}">Сделать главным</button>`}
-              <button type="button" class="link-btn link-btn--danger" data-delete="${escapeHtml(ph.id)}">Удалить</button>
-            </div>
-          </div>`).join("")}
-        <label class="adm-add-photo">
-          <input type="file" accept="image/jpeg,image/png,image/webp" data-photo-for="${escapeHtml(p.id)}">
-          <span>+ Добавить фото</span>
-        </label>
-      </div>
+      <details class="adm-section" data-key="photo-${escapeHtml(p.id)}">
+        <summary>Фото: ${photos.length}</summary>
+        <div class="adm-photos">
+          ${photos.map((ph) => `
+            <div class="adm-photo ${ph.is_main ? "adm-photo--main" : ""}">
+              <img src="${escapeHtml(productPhotoUrl(ph.storage_path))}" alt="" loading="lazy">
+              <div class="adm-photo__actions">
+                ${ph.is_main
+                  ? `<span class="adm-badge">Главное</span>`
+                  : `<button type="button" class="link-btn" data-main="${escapeHtml(ph.id)}" data-product-id="${escapeHtml(p.id)}">Сделать главным</button>`}
+                <button type="button" class="link-btn link-btn--danger" data-delete="${escapeHtml(ph.id)}">Удалить</button>
+              </div>
+            </div>`).join("")}
+          <label class="adm-add-photo">
+            <input type="file" accept="image/jpeg,image/png,image/webp" data-photo-for="${escapeHtml(p.id)}">
+            <span>+ Добавить фото</span>
+          </label>
+        </div>
+      </details>
     </article>`;
 }
 
@@ -343,6 +359,17 @@ export default {
     root.addEventListener("click", async (event) => {
       const btn = event.target.closest("button");
       if (!btn) return;
+
+      if (btn.dataset.stock) {
+        const value = btn.dataset.value;
+        try {
+          await updateProduct(btn.dataset.stock, { stock_status: value });
+          setNotice("ok", value === "in_stock" ? "Отмечено: в наличии" : "Отмечено: под заказ");
+        } catch (error) {
+          setNotice("error", errorText(error));
+        }
+        return refresh();
+      }
 
       if (btn.dataset.saveDesc) {
         const input = root.querySelector(`[data-desc-input="${btn.dataset.saveDesc}"]`);
