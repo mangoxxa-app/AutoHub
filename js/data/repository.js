@@ -131,6 +131,11 @@ export async function getSpecDefinitions(categoryId) {
   );
 }
 
+// Порядок моделей и поколений: 5 Серия, 7 Серия… и E39, F10, F11, G30 по возрастанию
+export function naturalOrder(a, b) {
+  return a.localeCompare(b, "ru", { numeric: true, sensitivity: "base" });
+}
+
 // Совместимость товара: группы «марка → модели» для блока «Подходит к».
 export async function getProductFitment(productId) {
   const rows = await select(
@@ -145,7 +150,7 @@ export async function getProductFitment(productId) {
     if (!byBrand.has(brand)) byBrand.set(brand, new Set());
     byBrand.get(brand).add(model.name);
   }
-  return [...byBrand].map(([brand, models]) => ({ brand, models: [...models] }));
+  return [...byBrand].map(([brand, models]) => ({ brand, models: [...models].sort(naturalOrder) }));
 }
 
 // Фото товара: главное — первым. Ссылка на публичный бакет product-photos.
