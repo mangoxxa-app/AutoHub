@@ -149,10 +149,6 @@ function productCard(p, categories, tree) {
             <input type="text" maxlength="200" value="${escapeHtml(p.title ?? "")}" data-title-input="${escapeHtml(p.id)}"></label>
           <label class="adm-field"><span>Цена, BYN</span>
             <input type="number" min="0" step="1" inputmode="numeric" value="${escapeHtml(p.price ?? "")}" data-price-input="${escapeHtml(p.id)}"></label>
-          <p class="adm-block-label">Подходит для</p>
-          <div class="adm-fit" data-fit-for="${escapeHtml(p.id)}">
-            ${fitmentBox(tree, fitmentSelectedFor(p, tree), `fit-${p.id}`)}
-          </div>
         </div>
       </details>
 
@@ -199,8 +195,6 @@ function newProductForm(categories, tree) {
         <label class="field"><span>Наличие</span>
           <select name="stock_status"><option value="on_order">Под заказ</option><option value="in_stock">В наличии</option></select>
         </label>
-        <p class="muted small">Подходит для:</p>
-        <div class="adm-fit" data-new-fit>${fitmentBox(tree, new Set(), "new-fit")}</div>
         <button class="btn" type="submit">Создать товар</button>
         <p class="lead-status" data-new-status role="status" aria-live="polite"></p>
       </form>
@@ -412,15 +406,10 @@ export default {
         if (!(price >= 0 && price < 1e6)) return cardStatus(id, messages.invalid_price, "error");
         fields.price = price;
       }
-      const ids = [...root.querySelectorAll(`[data-fit-for="${CSS.escape(id)}"] input[type=checkbox]:checked`)].map((i) => i.value).sort();
-      const before = [...(p.fitment_ids || [])].sort();
-      const fitChanged = ids.join() !== before.join();
       try {
         await updateProduct(id, fields);
-        if (fitChanged) await setFitment(id, ids);
         Object.assign(p, { title, specs: fields.specs });
         if (fields.price !== undefined) Object.assign(p, { price: fields.price, price_type: "fixed" });
-        if (fitChanged) p.fitment_ids = ids;
         rerenderCard(id);
         cardStatus(id, "Сохранено");
       } catch (error) {
@@ -652,11 +641,9 @@ export default {
       if (!fields.category_id) return (status.textContent = messages.invalid_category_id);
       if (!(fields.price >= 0 && fields.price < 1e6)) return (status.textContent = messages.invalid_price);
 
-      const gens = [...form.querySelectorAll("input[name=new-fit]:checked")].map((i) => i.value);
       status.textContent = "Создаём…";
       try {
         const created = await createProduct(fields);
-        if (gens.length) await setFitment(created.id, gens);
         setNotice("ok", "Товар создан. Добавьте фото, если нужно.");
       } catch (error) {
         setNotice("error", errorText(error));
