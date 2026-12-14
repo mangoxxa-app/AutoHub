@@ -112,6 +112,7 @@ function productCard(p, categories, tree) {
   return `
     <article class="adm-card ${p.is_visible ? "" : "adm-card--off"}" data-product="${escapeHtml(p.id)}">
       <div class="adm-card__head">
+        <label class="adm-select" title="Выбрать для массового изменения"><input type="checkbox" data-select="${escapeHtml(p.id)}" ${state.selected?.has(p.id) ? "checked" : ""}></label>
         ${main
           ? `<img class="adm-thumb" src="${escapeHtml(productPhotoUrl(main.storage_path))}" alt="" loading="lazy">`
           : `<div class="adm-thumb adm-thumb--empty" aria-hidden="true">нет фото</div>`}
@@ -428,8 +429,121 @@ export default {
       }
     };
 
+    // Массовое изменение: выбираем товары галочками, применяем статус или характеристику разом
+    state.selected = new Set();
+    let bar = document.getElementById("adm-bulk");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "adm-bulk";
+      bar.className = "adm-bulk";
+      bar.hidden = true;
+      document.body.appendChild(bar);
+    }
+    const bulkDefs = () => (state.cache?.tree?.spec_definitions || []).filter((d) => d.kind === "bool");
+    const renderBulk = () => {
+      const n = state.selected.size;
+      bar.hidden = n === 0;
+      if (n === 0) return;
+      const defs = [...new Map(bulkDefs().map((d) => [d.key, d])).values()];
+      bar.innerHTML = `
+        <div class="adm-bulk__count"><strong>Выбрано: ${n}</strong>
+          <button type="button" class="link-btn" data-bulk-clear>Снять выбор</button></div>
+        <div class="adm-bulk__row">
+          <select data-bulk-stock>
+            <option value="">Статус наличия…</option>
+            <option value="in_stock">В наличии</option>
+            <option value="soon">Скоро в наличии</option>
+            <option value="on_order">Под заказ</option>
+            <option value="out_of_stock">Не в наличии</option>
+          </select>
+          <button type="button" class="btn btn--small" data-bulk-apply="stock">Применить</button>
+        </div>
+        <div class="adm-bulk__row">
+          <select data-bulk-key>
+            <option value="">Характеристика…</option>
+            ${defs.map((d) => `<option value="${escapeHtml(d.key)}">${escapeHtml(d.label)}</option>`).join("")}
+          </select>
+          <select data-bulk-value>
+            <option value="">— не указано</option>
+            <option value="1">Да</option>
+            <option value="0">Нет</option>
+          </select>
+          <button type="button" class="btn btn--small" data-bulk-apply="spec">Применить</button>
+        </div>
+        <div class="adm-bulk__status" data-bulk-status></div>`;
+      // подписи для да/нет берём из выбранной характеристики
+      const keySel = bar.querySelector("[data-bulk-key]");
+      const valSel = bar.querySelector("[data-bulk-value]");
+      const fillLabels = () => {
+        const d = defs.find((x) => x.key === keySel.value);
+        if (!d) return;
+        valSel.querySelector('[value="1"]').textContent = d.true_label || "Да";
+        valSel.querySelector('[value="0"]').textContent = d.false_label || "Нет";
+      };
+      keySel.addEventListener("change", fillLabels);
+    };
+    const bulkStatus = (text) => {
+      const el = bar.querySelector("[data-bulk-status]");
+      if (el) el.textContent = text;
+    };
+    const applyBulk = async (kind) => {
+      const ids = [...state.selected];
+      let done = 0;
+      let skipped = 0;
+      let failed = 0;
+      const stockVal = bar.querySelector("[data-bulk-stock]").value;
+      const key = bar.querySelector("[data-bulk-key]").value;
+      const val = bar.querySelector("[data-bulk-value]").value;
+      if (kind === "stock" && !stockVal) return bulkStatus("Выберите статус");
+      if (kind === "spec" && !key) return bulkStatus("Выберите характеристику");
+      for (const [i, id] of ids.entries()) {
+        const p = cardById(id);
+        if (!p) continue;
+        let fields;
+        if (kind === "stock") {
+          fields = { stock_status: stockVal };
+        } else {
+          const def = (state.cache.tree.spec_definitions || []).find((d) => d.key === key && d.category_id === p.category_id);
+          if (!def) {
+            skipped++;
+            continue;
+          }
+          const specs = { ...(p.specs || {}) };
+          if (val === "") delete specs[key];
+          else specs[key] = val === "1";
+          fields = { specs };
+        }
+        bulkStatus(`Сохраняем ${i + 1} из ${ids.length}…`);
+        try {
+          await updateProduct(id, fields);
+          Object.assign(p, fields);
+          done++;
+        } catch {
+          failed++;
+        }
+      }
+      ids.forEach((id) => rerenderCard(id));
+      bulkStatus(`Готово: ${done}${skipped ? `, пропущено (нет такой характеристики в категории): ${skipped}` : ""}${failed ? `, ошибок: ${failed}` : ""}`);
+    };
+    bar.addEventListener("click", (event) => {
+      const b = event.target.closest("button");
+      if (!b) return;
+      if ("bulkClear" in b.dataset) {
+        state.selected.clear();
+        root.querySelectorAll("[data-select]").forEach((c) => (c.checked = false));
+        return renderBulk();
+      }
+      if (b.dataset.bulkApply) applyBulk(b.dataset.bulkApply);
+    });
+    state.renderBulk = renderBulk;
+
     root.addEventListener("change", async (event) => {
       const t = event.target;
+      if (t.matches("[data-select]")) {
+        if (t.checked) state.selected.add(t.dataset.select);
+        else state.selected.delete(t.dataset.select);
+        return renderBulk();
+      }
       if (t.matches("[data-only-hidden]")) {
         state.onlyHidden = t.checked;
         root.querySelector(".adm-list").innerHTML = listHtml();
