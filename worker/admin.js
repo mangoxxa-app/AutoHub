@@ -123,6 +123,11 @@ async function createProduct(env, body) {
     description: typeof body.description === "string" && body.description.trim() ? body.description.trim() : null,
     is_visible: body.is_visible !== false,
   };
+  if (body.specs !== undefined) {
+    const specs = normalizeSpecs(body.specs);
+    if (!specs) return { error: "invalid_specs", status: 400 };
+    row.specs = specs;
+  }
   const bad = checkFields({ title: row.title, sku: row.sku, category_id: row.category_id, price: row.price, description: row.description, is_visible: row.is_visible });
   if (bad) return { error: `invalid_${bad}`, status: 400 };
   try {

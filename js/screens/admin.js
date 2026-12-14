@@ -179,6 +179,7 @@ function productCard(p, categories, tree) {
 
       <div class="adm-card__foot">
         <button class="btn btn--small" type="button" data-save-card="${escapeHtml(p.id)}">Сохранить текст и цену</button>
+        <button class="btn btn--ghost btn--small" type="button" data-duplicate="${escapeHtml(p.id)}">Создать похожий</button>
         <span class="adm-card__status" data-status="${escapeHtml(p.id)}" role="status"></span>
       </div>
     </article>`;
@@ -399,6 +400,31 @@ export default {
       });
       return specs;
     };
+    // Копия товара: категория, цена, наличие и характеристики; скрытая, чтобы сначала доделать фото и название
+    const duplicateCard = async (id) => {
+      const p = cardById(id);
+      if (!p) return;
+      const sku = `${p.sku}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`.slice(0, 40);
+      cardStatus(id, "Создаём копию…");
+      try {
+        const created = await createProduct({
+          title: `${p.title} (копия)`.slice(0, 200),
+          sku,
+          category_id: p.category_id,
+          price: p.price,
+          stock_status: p.stock_status,
+          is_visible: false,
+          specs: p.specs || {},
+        });
+        await refresh();
+        const el = root.querySelector(`[data-product="${CSS.escape(created.id)}"]`);
+        if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
+        cardStatus(created.id, "Копия создана, скрыта из каталога. Фото добавьте вручную.");
+      } catch (error) {
+        cardStatus(id, errorText(error), "error");
+      }
+    };
+
     const saveCard = async (id) => {
       const p = cardById(id);
       const title = root.querySelector(`[data-title-input="${CSS.escape(id)}"]`).value.trim();
@@ -578,6 +604,9 @@ export default {
       }
       if (btn.dataset.saveCard) {
         return saveCard(btn.dataset.saveCard);
+      }
+      if (btn.dataset.duplicate) {
+        return duplicateCard(btn.dataset.duplicate);
       }
 
       if (btn.dataset.stock) {
