@@ -65,9 +65,18 @@ function priceLabel(p) {
 }
 
 // Статус наличия: одинаковая форма для карточки и страницы товара
+// Статусы наличия: подпись и цвет плашки
+const STOCK = {
+  in_stock: { label: "В наличии", cls: "status--ok" },
+  soon: { label: "Скоро в наличии", cls: "status--soon" },
+  on_order: { label: "Под заказ", cls: "status--order" },
+  out_of_stock: { label: "Не в наличии", cls: "status--out" },
+};
+const stockOf = (p) => STOCK[p.stock_status] || STOCK.on_order;
+
 function stockBadge(p) {
-  const ok = p.stock_status === "in_stock";
-  return `<span class="status ${ok ? "status--ok" : "status--order"}"><i class="status__dot" aria-hidden="true"></i>${ok ? "В наличии" : "Под заказ"}</span>`;
+  const st = stockOf(p);
+  return `<span class="status ${st.cls}"><i class="status__dot" aria-hidden="true"></i>${st.label}</span>`;
 }
 
 function chip(active, attrs, label) {
@@ -110,9 +119,8 @@ function seriesChips(products) {
 }
 
 function statusTag(p) {
-  if (p.stock_status === "in_stock") return `<span class="p-card__tag p-card__tag--ok status status--ok"><i class="status__dot" aria-hidden="true"></i>В наличии</span>`;
-  if (p.stock_status === "on_order") return `<span class="p-card__tag status status--order"><i class="status__dot" aria-hidden="true"></i>Под заказ</span>`;
-  return "";
+  const st = stockOf(p);
+  return `<span class="p-card__tag status ${st.cls}${p.stock_status === "in_stock" ? " p-card__tag--ok" : ""}"><i class="status__dot" aria-hidden="true"></i>${st.label}</span>`;
 }
 
 export function productCard(p) {

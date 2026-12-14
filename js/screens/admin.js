@@ -70,6 +70,8 @@ function noticeBlock() {
   return `<p class="adm-notice adm-notice--${state.noticeKind}" role="status">${escapeHtml(state.notice)}</p>`;
 }
 
+const STOCK_LABEL = { in_stock: "в наличии", soon: "скоро в наличии", on_order: "под заказ", out_of_stock: "не в наличии" };
+
 function specValue(p, key) {
   return (p.specs || {})[key];
 }
@@ -107,7 +109,6 @@ function productCard(p, categories, tree) {
   const main = mainPhoto(p);
   const photos = p.product_images || [];
   const cat = categories.find((c) => c.id === p.category_id);
-  const inStock = p.stock_status === "in_stock";
   const seg = (value, label, on) => `<button type="button" class="adm-seg__btn ${on ? "is-on" : ""}" data-stock="${escapeHtml(p.id)}" data-value="${value}">${label}</button>`;
   return `
     <article class="adm-card ${p.is_visible ? "" : "adm-card--off"}" data-product="${escapeHtml(p.id)}">
@@ -127,8 +128,10 @@ function productCard(p, categories, tree) {
 
       <div class="adm-block-label">Наличие</div>
       <div class="adm-seg">
-        ${seg("in_stock", "В наличии", inStock)}
-        ${seg("on_order", "Под заказ", !inStock)}
+        ${seg("in_stock", "В наличии", p.stock_status === "in_stock")}
+        ${seg("soon", "Скоро в наличии", p.stock_status === "soon")}
+        ${seg("on_order", "Под заказ", p.stock_status === "on_order")}
+        ${seg("out_of_stock", "Не в наличии", p.stock_status === "out_of_stock")}
       </div>
 
       <div class="adm-row adm-row--quick">
@@ -197,7 +200,7 @@ function newProductForm(categories, tree) {
         </label>
         <label class="field"><span>Цена, BYN</span><input name="price" type="number" min="0" step="1" inputmode="numeric" required></label>
         <label class="field"><span>Наличие</span>
-          <select name="stock_status"><option value="on_order">Под заказ</option><option value="in_stock">В наличии</option></select>
+          <select name="stock_status"><option value="in_stock">В наличии</option><option value="soon">Скоро в наличии</option><option value="on_order">Под заказ</option><option value="out_of_stock">Не в наличии</option></select>
         </label>
         <p class="muted small">Подходит для:</p>
         <div class="adm-fit" data-new-fit>${fitmentBox(tree, new Set(), "new-fit")}</div>
@@ -460,7 +463,7 @@ export default {
         return quickSave(group.dataset.pid, { specs: collectSpecs(group.dataset.pid) }, "Сохранено");
       }
       if (btn.dataset.stock) {
-        return quickSave(btn.dataset.stock, { stock_status: btn.dataset.value }, btn.dataset.value === "in_stock" ? "Отмечено: в наличии" : "Отмечено: под заказ");
+        return quickSave(btn.dataset.stock, { stock_status: btn.dataset.value }, STOCK_LABEL[btn.dataset.value] ? `Отмечено: ${STOCK_LABEL[btn.dataset.value]}` : "Сохранено");
       }
       if (btn.dataset.toggle) {
         const visible = btn.dataset.visible !== "1";
