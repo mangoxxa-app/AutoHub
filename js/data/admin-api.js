@@ -69,6 +69,10 @@ export async function uploadPhoto(productId, file) {
   return data;
 }
 
+export function reorderPhotos(productId, photoIds) {
+  return call("photos/order", { product_id: productId, photo_ids: photoIds });
+}
+
 export function setMainPhoto(productId, photoId) {
   return call("photos/main", { product_id: productId, photo_id: photoId });
 }

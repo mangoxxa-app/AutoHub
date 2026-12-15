@@ -227,6 +227,21 @@ async function setMainPhoto(env, body) {
   return { ok: true };
 }
 
+// Порядок дополнительных фото: главное всегда первое и меняется отдельно (photos/main)
+async function reorderPhotos(env, body) {
+  if (!UUID_RE.test(body.product_id || "")) return { error: "id", status: 400 };
+  const ids = Array.isArray(body.photo_ids) ? body.photo_ids : null;
+  if (!ids || ids.length > 50 || !ids.every((id) => typeof id === "string" && UUID_RE.test(id))) return { error: "invalid_photos", status: 400 };
+  const pid = encodeURIComponent(body.product_id);
+  const existing = await sb(env, `product_images?select=id&product_id=eq.${pid}`, { method: "GET" });
+  const allowed = new Set(existing.map((x) => x.id));
+  if (!ids.every((id) => allowed.has(id))) return { error: "not_found", status: 404 };
+  for (let i = 0; i < ids.length; i++) {
+    await sb(env, `product_images?id=eq.${encodeURIComponent(ids[i])}`, { method: "PATCH", body: JSON.stringify({ sort_order: i }), headers: { prefer: "return=minimal" } });
+  }
+  return { ok: true };
+}
+
 async function deletePhoto(env, body) {
   if (!UUID_RE.test(body.photo_id || "")) return { error: "id", status: 400 };
   const [photo] = await sb(env, `product_images?select=id,storage_path&id=eq.${encodeURIComponent(body.photo_id)}&limit=1`, { method: "GET" });
@@ -325,6 +340,10 @@ export async function handleAdmin(request, env, action) {
     }
     if (action === "photos/main") {
       const r = await setMainPhoto(env, body);
+      return r.error ? json({ error: r.error }, r.status) : json(r);
+    }
+    if (action === "photos/order") {
+      const r = await reorderPhotos(env, body);
       return r.error ? json({ error: r.error }, r.status) : json(r);
     }
     if (action === "photos/delete") {

@@ -17,6 +17,7 @@ import {
   isManager,
   listAdminProducts,
   setFitment,
+  reorderPhotos,
   setMainPhoto,
   updateProduct,
   uploadPhoto,
@@ -183,6 +184,7 @@ function productCard(p, categories, tree, { page = false } = {}) {
               <img src="${escapeHtml(productPhotoUrl(ph.storage_path))}" alt="" loading="lazy">
               <span class="adm-photo__num">${ph.is_main ? "Главное" : i + 1}</span>
               <div class="adm-photo__actions">
+                ${ph.is_main ? "" : moveButtons(p, photos, ph)}
                 ${ph.is_main
                   ? ""
                   : `<button type="button" class="link-btn" data-main="${escapeHtml(ph.id)}" data-product-id="${escapeHtml(p.id)}">Сделать главным</button>`}
@@ -214,6 +216,32 @@ function rememberCategory(id) {
   try { localStorage.setItem(LAST_CAT_KEY, id); } catch { /* хранилище недоступно */ }
 }
 
+// Шаблон «Рули»: общие характеристики, которые одинаковы у всех рулей; остальное — на карточке
+const CATEGORY_TEMPLATES = { steering: { material: "Кожзам", condition: "Новое" } };
+function templateSpecs(categories, categoryId) {
+  const slug = categories.find((c) => c.id === categoryId)?.slug;
+  return CATEGORY_TEMPLATES[slug] ? { ...CATEGORY_TEMPLATES[slug] } : {};
+}
+
+// Что не заполнено у товара: видно в списке и на странице, чтобы не пропустить
+function gaps(p) {
+  const out = [];
+  if (!(p.product_images || []).length) out.push("нет фото");
+  if (p.price === null || p.price === undefined || p.price === "") out.push("нет цены");
+  if (!p.category_id) out.push("нет категории");
+  return out;
+}
+
+// Кнопки порядка фото: только среди второстепенных; главное всегда первое
+function moveButtons(p, photos, ph) {
+  const rest = photos.filter((x) => !x.is_main);
+  const k = rest.indexOf(ph);
+  const pid = escapeHtml(p.id);
+  const id = escapeHtml(ph.id);
+  return `<button type="button" class="link-btn" data-move="${id}" data-product-id="${pid}" data-dir="-1" ${k <= 0 ? "disabled" : ""} aria-label="Раньше">←</button>
+          <button type="button" class="link-btn" data-move="${id}" data-product-id="${pid}" data-dir="1" ${k >= rest.length - 1 ? "disabled" : ""} aria-label="Позже">→</button>`;
+}
+
 function newProductForm(categories, tree) {
   const last = lastCategory();
   const options = categories.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === last ? "selected" : ""}>${escapeHtml(c.title)}</option>`).join("");
@@ -226,6 +254,7 @@ function newProductForm(categories, tree) {
           <select name="category_id" required><option value="">Выберите</option>${options}</select>
         </label>
         <label class="field"><span>Цена, BYN</span><input name="price" type="number" min="0" step="1" inputmode="numeric" required></label>
+        <p class="muted small">Для «Рули» материал «Кожзам» и состояние «Новое» заполнятся сами.</p>
         <button class="btn" type="submit">Создать товар</button>
         <p class="lead-status" data-new-status role="status" aria-live="polite"></p>
       </form>
@@ -355,6 +384,7 @@ function itemHtml(p) {
         <span class="adm-item__text">
           <strong>${escapeHtml(p.title)}</strong>
           <small>${escapeHtml(p.sku)} · ${money(p)}</small>
+          ${gaps(p).length ? `<em class="adm-item__warn">⚠ ${gaps(p).join(", ")}</em>` : ""}
         </span>
         <span class="adm-item__stock">${STOCK_SHORT[p.stock_status] || ""}</span>
       </button>
@@ -383,7 +413,7 @@ function listHtml() {
   }).join("");
 }
 
-const FILTERS = [["all", "Все"], ["in_stock", "В наличии"], ["soon", "Скоро"], ["on_order", "Под заказ"], ["out_of_stock", "Нет"], ["hidden", "Скрытые"], ["nophoto", "Без фото"], ["popular", "Популярные"]];
+const FILTERS = [["all", "Все"], ["in_stock", "В наличии"], ["soon", "Скоро"], ["on_order", "Под заказ"], ["out_of_stock", "Нет"], ["hidden", "Черновики"], ["nophoto", "Без фото"], ["popular", "Популярные"]];
 function filtersHtml(products) {
   const count = {
     all: products.length,
@@ -414,6 +444,7 @@ function editPage(p, categories, tree) {
       <div class="adm-open-product__text">
         <strong>${escapeHtml(p.title)}</strong>
         <small>${escapeHtml(p.sku)} · ${money(p)}</small>
+        ${gaps(p).length ? `<em class="adm-item__warn">⚠ ${gaps(p).join(", ")}</em>` : ""}
       </div>
     </div>
     <div class="adm-edit-page">${productCard(p, categories, tree, { page: true })}</div>`;
@@ -534,13 +565,41 @@ export default {
       });
       el.replaceWith(next);
     };
-    const quickSave = async (id, fields, okText) => {
+    // Отмена последнего безопасного действия (наличие, видимость): 8 секунд
+    let undoTimer = null;
+    const showUndo = (text, id, prev) => {
+      document.querySelector(".adm-undo")?.remove();
+      clearTimeout(undoTimer);
+      const bar = document.createElement("div");
+      bar.className = "adm-undo";
+      bar.innerHTML = `<span>${escapeHtml(text)}</span><button type="button" class="btn btn--small" data-undo-now>Отменить</button>`;
+      bar.querySelector("[data-undo-now]").addEventListener("click", async () => {
+        bar.remove();
+        clearTimeout(undoTimer);
+        try {
+          await updateProduct(id, prev);
+          const p = cardById(id);
+          if (p) Object.assign(p, prev);
+          rerenderCard(id);
+          setNotice("ok", "Отменено");
+        } catch (error) {
+          setNotice("error", errorText(error));
+          refresh();
+        }
+      });
+      document.body.append(bar);
+      undoTimer = setTimeout(() => bar.remove(), 8000);
+    };
+    const quickSave = async (id, fields, okText, undoable = false) => {
+      const before = cardById(id);
+      const prev = undoable && before ? Object.fromEntries(Object.keys(fields).map((k) => [k, before[k]])) : null;
       try {
         await updateProduct(id, fields);
         const p = cardById(id);
         if (p) Object.assign(p, fields);
         rerenderCard(id);
         cardStatus(id, okText);
+        if (prev) showUndo(okText, id, prev);
       } catch (error) {
         cardStatus(id, errorText(error), "error");
       }
@@ -788,11 +847,11 @@ export default {
         return;
       }
       if (btn.dataset.stock) {
-        return quickSave(btn.dataset.stock, { stock_status: btn.dataset.value }, STOCK_LABEL[btn.dataset.value] ? `Отмечено: ${STOCK_LABEL[btn.dataset.value]}` : "Сохранено");
+        return quickSave(btn.dataset.stock, { stock_status: btn.dataset.value }, STOCK_LABEL[btn.dataset.value] ? `Отмечено: ${STOCK_LABEL[btn.dataset.value]}` : "Сохранено", true);
       }
       if (btn.dataset.toggle) {
         const visible = btn.dataset.visible !== "1";
-        return quickSave(btn.dataset.toggle, { is_visible: visible }, visible ? "Показан в каталоге" : "Скрыт из каталога");
+        return quickSave(btn.dataset.toggle, { is_visible: visible }, visible ? "Показан в каталоге" : "Скрыт из каталога", true);
       }
       if (btn.dataset.popular) {
         const on = btn.dataset.on !== "1";
@@ -892,6 +951,27 @@ export default {
         return refresh();
       }
 
+      if (btn.dataset.move) {
+        const p = cardById(btn.dataset.productId);
+        if (!p) return;
+        const photos = [...(p.product_images || [])];
+        const main = photos.filter((x) => x.is_main);
+        const rest = photos.filter((x) => !x.is_main);
+        const i = rest.findIndex((x) => x.id === btn.dataset.move);
+        const j = i + Number(btn.dataset.dir);
+        if (i < 0 || j < 0 || j >= rest.length) return;
+        [rest[i], rest[j]] = [rest[j], rest[i]];
+        const ordered = [...main, ...rest];
+        try {
+          await reorderPhotos(p.id, ordered.map((x) => x.id));
+          p.product_images = ordered;
+          rerenderCard(p.id);
+          cardStatus(p.id, "Порядок фото сохранён");
+        } catch (error) {
+          cardStatus(p.id, errorText(error), "error");
+        }
+        return;
+      }
       if (btn.dataset.edit) {
         state.editId = btn.dataset.edit;
         state.dirty = false;
@@ -1007,6 +1087,7 @@ export default {
         category_id: f.category_id.value,
         price: f.price.value === "" ? NaN : Number(f.price.value),
         stock_status: "in_stock",
+        specs: templateSpecs(state.cache?.categories || [], f.category_id.value),
       };
       if (fields.title.length < 3) return (status.textContent = messages.invalid_title);
       if (!fields.category_id) return (status.textContent = messages.invalid_category_id);
