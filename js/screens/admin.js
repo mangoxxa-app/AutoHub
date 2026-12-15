@@ -156,6 +156,12 @@ function productCard(p, categories, tree) {
         </div>
       </details>
 
+      <details class="adm-section" data-key="fit-${escapeHtml(p.id)}">
+        <summary>Совместимость: ${(p.fitment_ids || []).length} поколений</summary>
+        <div class="adm-fit" data-fit-for="${escapeHtml(p.id)}">${fitmentBox(tree, new Set(p.fitment_ids || []), `fit-${escapeHtml(p.id)}`)}</div>
+        <button class="btn btn--small" type="button" data-save-fit="${escapeHtml(p.id)}">Сохранить совместимость</button>
+      </details>
+
       <details class="adm-section" data-key="photo-${escapeHtml(p.id)}">
         <summary>Фото: ${photos.length} (первое — главное)</summary>
         <div class="adm-photos">
@@ -196,9 +202,6 @@ function newProductForm(categories, tree) {
           <select name="category_id" required><option value="">Выберите</option>${options}</select>
         </label>
         <label class="field"><span>Цена, BYN</span><input name="price" type="number" min="0" step="1" inputmode="numeric" required></label>
-        <label class="field"><span>Наличие</span>
-          <select name="stock_status"><option value="in_stock">В наличии</option><option value="soon">Скоро в наличии</option><option value="on_order">Под заказ</option><option value="out_of_stock">Не в наличии</option></select>
-        </label>
         <button class="btn" type="submit">Создать товар</button>
         <p class="lead-status" data-new-status role="status" aria-live="polite"></p>
       </form>
@@ -567,11 +570,14 @@ export default {
         return;
       }
       if (t.matches("[data-photo-for]") && t.files?.[0]) {
-        setNotice("info", "Сжимаем и загружаем фото…");
-        await refresh();
+        // Берём файл и id сразу: перерисовка карточки удаляет input и может сбросить файл
+        const productId = t.dataset.photoFor;
+        const original = t.files[0];
+        t.value = "";
+        setNotice("info", "Загружаем фото…");
         try {
-          const file = await compressImage(t.files[0]);
-          await uploadPhoto(t.dataset.photoFor, file);
+          const file = await compressImage(original);
+          await uploadPhoto(productId, file);
           setNotice("ok", "Фото добавлено");
         } catch (error) {
           setNotice("error", errorText(error));
@@ -778,7 +784,7 @@ export default {
         title: f.title.value.trim(),
         category_id: f.category_id.value,
         price: f.price.value === "" ? NaN : Number(f.price.value),
-        stock_status: f.stock_status.value,
+        stock_status: "in_stock",
       };
       if (fields.title.length < 3) return (status.textContent = messages.invalid_title);
       if (!fields.category_id) return (status.textContent = messages.invalid_category_id);
