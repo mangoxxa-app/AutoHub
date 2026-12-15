@@ -180,7 +180,7 @@ function productCard(p, categories, tree) {
         </div>
         <div class="adm-photo-add">
           <button type="button" class="adm-add-photo" data-add-photo="${escapeHtml(p.id)}">+ Добавить фото</button>
-          <input type="file" class="adm-file" accept="image/jpeg,image/png,image/webp" data-photo-for="${escapeHtml(p.id)}" tabindex="-1" aria-hidden="true">
+          <input type="file" multiple class="adm-file" accept="image/jpeg,image/png,image/webp" data-photo-for="${escapeHtml(p.id)}" tabindex="-1" aria-hidden="true">
         </div>
       </details>
 
@@ -193,8 +193,18 @@ function productCard(p, categories, tree) {
     </article>`;
 }
 
+// Последняя категория запоминается на устройстве: при добавлении похожих товаров не выбираем её каждый раз
+const LAST_CAT_KEY = "adm-last-category";
+function lastCategory() {
+  try { return localStorage.getItem(LAST_CAT_KEY) || ""; } catch { return ""; }
+}
+function rememberCategory(id) {
+  try { localStorage.setItem(LAST_CAT_KEY, id); } catch { /* хранилище недоступно */ }
+}
+
 function newProductForm(categories, tree) {
-  const options = categories.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.title)}</option>`).join("");
+  const last = lastCategory();
+  const options = categories.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === last ? "selected" : ""}>${escapeHtml(c.title)}</option>`).join("");
   return `
     <details class="adm-new" data-key="new">
       <summary class="btn btn--small">+ Новый товар</summary>
@@ -442,9 +452,11 @@ export default {
     const duplicateCard = async (id) => {
       const p = cardById(id);
       if (!p) return;
+      const withPhotos = (p.product_images || []).length > 0 && confirm("Скопировать и фото тоже?");
       const sku = `${p.sku}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`.slice(0, 40);
       cardStatus(id, "Создаём копию…");
       try {
+        // Копия — новый товар: правки в ней не меняют оригинал
         const created = await createProduct({
           title: `${p.title} (копия)`.slice(0, 200),
           sku,
@@ -454,10 +466,19 @@ export default {
           is_visible: false,
           specs: p.specs || {},
         });
+        if ((p.fitment_ids || []).length) await setFitment(created.id, p.fitment_ids);
+        if (withPhotos) {
+          for (const img of p.product_images || []) {
+            const blob = await fetch(productPhotoUrl(img.storage_path)).then((r) => r.blob());
+            await uploadPhoto(created.id, new File([blob], "photo.jpg", { type: blob.type || "image/jpeg" }));
+          }
+        }
         await refresh();
         const el = root.querySelector(`[data-product="${CSS.escape(created.id)}"]`);
         if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
-        cardStatus(created.id, "Копия создана, скрыта из каталога. Фото добавьте вручную.");
+        // Сразу открываем название копии, чтобы поправить его за один шаг
+        root.querySelector(`[data-title-input="${CSS.escape(created.id)}"]`)?.focus();
+        cardStatus(created.id, "Копия создана, скрыта из каталога. Поправьте название и цену, потом покажите.");
       } catch (error) {
         cardStatus(id, errorText(error), "error");
       }
@@ -515,6 +536,14 @@ export default {
           <button type="button" class="btn btn--small" data-bulk-apply="stock">Применить</button>
         </div>
         <div class="adm-bulk__row">
+          <select data-bulk-vis>
+            <option value="">Видимость…</option>
+            <option value="show">Показать в каталоге</option>
+            <option value="hide">Скрыть</option>
+          </select>
+          <button type="button" class="btn btn--small" data-bulk-apply="vis">Применить</button>
+        </div>
+        <div class="adm-bulk__row">
           <select data-bulk-key>
             <option value="">Характеристика…</option>
             ${defs.map((d) => `<option value="${escapeHtml(d.key)}">${escapeHtml(d.label)}</option>`).join("")}
@@ -548,6 +577,8 @@ export default {
       let skipped = 0;
       let failed = 0;
       const stockVal = bar.querySelector("[data-bulk-stock]").value;
+      const visVal = bar.querySelector("[data-bulk-vis]").value;
+      if (kind === "vis" && !visVal) return bulkStatus("Выберите видимость");
       const key = bar.querySelector("[data-bulk-key]").value;
       const val = bar.querySelector("[data-bulk-value]").value;
       if (kind === "stock" && !stockVal) return bulkStatus("Выберите статус");
@@ -558,6 +589,8 @@ export default {
         let fields;
         if (kind === "stock") {
           fields = { stock_status: stockVal };
+        } else if (kind === "vis") {
+          fields = { is_visible: visVal === "show" };
         } else {
           const def = (state.cache.tree.spec_definitions || []).find((d) => d.key === key && d.category_id === p.category_id);
           if (!def) {
@@ -604,13 +637,16 @@ export default {
       if (t.matches("[data-photo-for]") && t.files?.[0]) {
         // Берём файл и id сразу: перерисовка карточки удаляет input и может сбросить файл
         const productId = t.dataset.photoFor;
-        const original = t.files[0];
+        const files = [...t.files];
         t.value = "";
-        setNotice("info", "Загружаем фото…");
+        let done = 0;
         try {
-          const file = await compressImage(original);
-          await uploadPhoto(productId, file);
-          setNotice("ok", "Фото добавлено");
+          for (const [i, original] of files.entries()) {
+            setNotice("info", `Загружаем фото ${i + 1} из ${files.length}…`);
+            await uploadPhoto(productId, await compressImage(original));
+            done++;
+          }
+          setNotice("ok", `Фото добавлено: ${done}`);
         } catch (error) {
           setNotice("error", errorText(error));
         }
@@ -848,6 +884,7 @@ export default {
       status.textContent = "Создаём…";
       try {
         const created = await createProduct(fields);
+        rememberCategory(fields.category_id);
         setNotice("ok", "Товар создан. Добавьте фото, если нужно.");
       } catch (error) {
         setNotice("error", errorText(error));
