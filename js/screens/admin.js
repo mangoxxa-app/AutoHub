@@ -163,7 +163,7 @@ function productCard(p, categories, tree) {
         <button class="btn btn--small" type="button" data-save-fit="${escapeHtml(p.id)}">Сохранить совместимость</button>
       </details>
 
-      <details class="adm-section" data-key="photo-${escapeHtml(p.id)}">
+      <details class="adm-section" data-key="photo-${escapeHtml(p.id)}" ${photos.length ? "" : "open"}>
         <summary>Фото: ${photos.length} (первое — главное)</summary>
         <div class="adm-photos">
           ${photos.map((ph, i) => `
@@ -177,10 +177,8 @@ function productCard(p, categories, tree) {
                 <button type="button" class="link-btn link-btn--danger" data-delete="${escapeHtml(ph.id)}">Удалить</button>
               </div>
             </div>`).join("")}
-          <label class="adm-add-photo">
-            <input type="file" accept="image/jpeg,image/png,image/webp" data-photo-for="${escapeHtml(p.id)}">
-            <span>+ Добавить фото</span>
-          </label>
+          <button type="button" class="adm-add-photo" data-add-photo="${escapeHtml(p.id)}">+ Добавить фото</button>
+          <input type="file" class="adm-file" accept="image/jpeg,image/png,image/webp" data-photo-for="${escapeHtml(p.id)}" tabindex="-1" aria-hidden="true">
         </div>
       </details>
 
@@ -732,6 +730,11 @@ export default {
         return refresh();
       }
 
+      if (btn.dataset.addPhoto) {
+        // Кнопка сама открывает выбор файла: скрытый input не нажимается пальцем на телефоне
+        root.querySelector(`[data-photo-for="${btn.dataset.addPhoto}"]`)?.click();
+        return;
+      }
       if (btn.dataset.deleteProduct) {
         const item = state.cache.products.find((x) => x.id === btn.dataset.deleteProduct);
         if (!confirm(`Удалить «${item ? item.title : "товар"}» навсегда? Фото и совместимость тоже удалятся.`)) return;

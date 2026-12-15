@@ -1225,3 +1225,7 @@ body.theme-light .catalog-screen .link-back[data-back] { background: var(--light
 .adm-group__title span { font-size: var(--fs-sm); color: var(--dark-muted); font-weight: 600; }
 
 .adm-danger { color: #ff9a9a; border-color: rgba(255,122,122,0.4); }
+
+/* Кнопка «+ Добавить фото»: сама открывает выбор файла; сам input спрятан */
+.adm-add-photo { flex: 0 0 96px; height: 96px; font: inherit; font-size: 12px; color: var(--accent); background: transparent; cursor: pointer; }
+.adm-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
