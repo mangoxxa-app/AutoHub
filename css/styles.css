@@ -1195,3 +1195,7 @@ h2 { font-weight: 700; letter-spacing: -0.01em; }
 .adm-bulk__row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
 .adm-bulk__row select, .adm-bulk select { min-height: 42px; border-radius: 12px; background: var(--surface-2); color: var(--text, #f5f6f7); border: 1px solid var(--line); padding: 0 10px; font: inherit; font-size: var(--fs-sm); }
 .adm-bulk__status { font-size: var(--fs-sm); color: var(--ok); min-height: 1em; }
+
+/* Совместимость в админке: марки сворачиваются, чтобы список не занимал весь экран */
+.adm-fit__brand > summary { cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 600; padding: 4px 0; list-style: revert; }
+.adm-fit__brand[open] > summary { margin-bottom: 4px; }

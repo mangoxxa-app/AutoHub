@@ -214,9 +214,10 @@ function fitmentBox(tree, selected, fieldName) {
   return tree.brands.map((brand) => {
     const models = tree.models.filter((m) => m.brand_id === brand.id).sort((a, b) => naturalOrder(a.name, b.name));
     if (!models.length) return "";
+    const picked = models.reduce((n, m) => n + tree.generations.filter((g) => g.model_id === m.id && selected.has(g.id)).length, 0);
     return `
-      <fieldset class="adm-fit__brand">
-        <legend>${escapeHtml(brand.name)}</legend>
+      <details class="adm-fit__brand">
+        <summary>${escapeHtml(brand.name)}${picked ? ` · выбрано: ${picked}` : ""}</summary>
         ${models.map((m) => {
           const gens = tree.generations
             .filter((g) => g.model_id === m.id)
@@ -227,7 +228,7 @@ function fitmentBox(tree, selected, fieldName) {
               <span>${escapeHtml(m.name)}${gens.length > 1 ? ` · ${escapeHtml(g.name)}` : ""}</span>
             </label>`).join("");
         }).join("")}
-      </fieldset>`;
+      </details>`;
   }).join("");
 }
 
