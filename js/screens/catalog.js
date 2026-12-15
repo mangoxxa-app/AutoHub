@@ -429,6 +429,47 @@ async function renderContent() {
     return listView(categories);
 }
 
+// Скелетон первой загрузки: вместо пустого экрана показываем форму будущей сетки
+function skeletonHtml() {
+  const card = `<div class="p-card sk-card"><div class="sk sk--photo"></div><div class="sk-body"><span class="sk sk--line sk--short"></span><span class="sk sk--line"></span><span class="sk sk--line sk--price"></span></div></div>`;
+  return `<div class="catalog-screen" data-skeleton="1"><div class="sk-toolbar"><span class="sk sk--chip"></span><span class="sk sk--chip"></span><span class="sk sk--chip"></span></div><div class="grid-products">${card.repeat(6)}</div></div>`;
+}
+
+// Полноэкранный просмотр фото товара: листание пальцем, счётчик, закрытие (кнопка, Esc)
+function openViewer(urls, start) {
+  document.querySelector(".pview")?.remove();
+  const el = document.createElement("div");
+  el.className = "pview";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-modal", "true");
+  el.innerHTML = `
+    <div class="pview__top"><span class="pview__count"></span><button type="button" class="pview__close" aria-label="Закрыть">✕</button></div>
+    <div class="pview__track">${urls.map((u) => `<div class="pview__slide"><img src="${escapeHtml(u)}" alt="" decoding="async"></div>`).join("")}</div>`;
+  const track = el.querySelector(".pview__track");
+  const count = el.querySelector(".pview__count");
+  const update = () => {
+    const i = Math.round(track.scrollLeft / Math.max(track.clientWidth, 1));
+    count.textContent = `${Math.min(i + 1, urls.length)} / ${urls.length}`;
+  };
+  const close = () => {
+    el.remove();
+    document.removeEventListener("keydown", onKey);
+    document.body.style.overflow = "";
+  };
+  const onKey = (event) => {
+    if (event.key === "Escape") close();
+  };
+  track.addEventListener("scroll", update, { passive: true });
+  el.querySelector(".pview__close").addEventListener("click", close);
+  document.addEventListener("keydown", onKey);
+  document.body.append(el);
+  document.body.style.overflow = "hidden";
+  requestAnimationFrame(() => {
+    track.scrollLeft = start * track.clientWidth;
+    update();
+  });
+}
+
 // Открыть карточку товара из другого экрана (избранное)
 export function openProduct(id) {
   state.productId = id;
@@ -444,6 +485,8 @@ export default {
   },
 
   async render() {
+    // Первый показ: скелетон, данные подставятся в mount; дальше — сразу из кэша
+    if (!state.ready) return skeletonHtml();
     return `<div class="catalog-screen">${await renderContent()}</div>`;
   },
 
@@ -464,6 +507,25 @@ export default {
       if (count) count.textContent = `${slide + 1} / ${track.children.length}`;
       wrap.querySelectorAll(".pgal__dots span").forEach((d, i) => d.classList.toggle("is-on", i === slide));
     }, true);
+
+    // Тап по фото товара — полноэкранный просмотр с того же места галереи
+    root.addEventListener("click", (event) => {
+      if (!inCatalog(event)) return;
+      const img = event.target.closest?.(".pgal__slide img");
+      const track = img?.closest("[data-gal]");
+      if (!img || !track) return;
+      const urls = [...track.querySelectorAll("img")].map((i) => i.src);
+      openViewer(urls, [...track.children].indexOf(img.parentElement));
+    });
+
+    // Первый показ: подменяем скелетон реальным содержимым (если экран ещё на месте)
+    if (root.querySelector("[data-skeleton]")) {
+      const html = await renderContent();
+      state.ready = true;
+      if (root.querySelector("[data-skeleton]")) {
+        root.innerHTML = `<div class="catalog-screen fade-in">${html}</div>`;
+      }
+    }
 
     root.addEventListener("input", (event) => {
       if (inCatalog(event) && event.target.matches?.("[data-search]")) {

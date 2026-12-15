@@ -1309,3 +1309,81 @@ body.theme-light .catalog-screen .link-back[data-back] { background: var(--light
 
 /* Ориентировочный срок поставки на странице товара «Под заказ» */
 .lead-time { margin: 8px 0 0; font-size: 14px; color: var(--muted, #9aa0a6); }
+/* ===== Визуальная полировка: каталог, избранное, страница товара ===== */
+.catalog-screen .p-card, .fav-screen .p-card {
+  border-radius: 16px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--surface-1, #15161b);
+}
+.catalog-screen .p-card__body, .fav-screen .p-card__body { padding: 10px 12px 12px; gap: 3px; }
+.catalog-screen .p-card__brand, .fav-screen .p-card__brand {
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted, #8a9099);
+}
+.catalog-screen .p-card__title, .fav-screen .p-card__title { font-size: 14.5px; line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; }
+.catalog-screen .p-card__price, .fav-screen .p-card__price { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.catalog-screen .p-card__meta, .fav-screen .p-card__meta { font-size: 11.5px; color: var(--muted, #8a9099); }
+.catalog-screen .p-card__tag, .fav-screen .p-card__tag {
+  font-size: 10.5px; font-weight: 600; padding: 4px 8px; border-radius: 999px; background: rgba(11, 11, 15, 0.8);
+}
+
+.catalog-screen .chip { min-height: 34px; border-radius: 999px; font-size: 13px; font-weight: 500; }
+.catalog-screen .empty-results { text-align: center; padding: 36px 16px; }
+.catalog-screen .empty-results h2 { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+.catalog-screen .lead-done {
+  border-radius: 16px; padding: 16px; background: var(--surface-1, #15161b); border: 1px solid rgba(255, 122, 26, 0.3);
+}
+
+.catalog-screen .pinfo h1 { font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; }
+.catalog-screen .price-line strong { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.catalog-screen .pspec__title {
+  margin-top: 20px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted, #8a9099);
+}
+.catalog-screen .pfeat { list-style: none; margin: 4px 0 0; padding: 0; }
+.catalog-screen .pfeat li { padding: 11px 0; font-size: 14.5px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+.catalog-screen .order__btn { min-height: 54px; border-radius: 16px; font-size: 16px; font-weight: 700; }
+.catalog-screen .manager-link { min-height: 48px; border-radius: 14px; }
+.catalog-screen .link-back { font-size: 14px; color: var(--muted, #8a9099); }
+
+.catalog-screen .pgal__count {
+  top: 12px; right: 12px; padding: 4px 10px; border-radius: 999px;
+  background: rgba(11, 11, 15, 0.72); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.catalog-screen .pgal__dots span { width: 6px; height: 6px; transition: width 0.25s ease, background-color 0.25s ease; }
+.catalog-screen .pgal__dots span.is-on { width: 16px; border-radius: 3px; }
+
+/* Скелетон первой загрузки: мягкое мерцание прозрачностью (дёшево для телефона) */
+@keyframes ah-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+.sk { display: block; border-radius: 8px; background: #1f2127; animation: ah-pulse 1.4s ease-in-out infinite; }
+.sk-card { border-radius: 16px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.06); background: var(--surface-1, #15161b); }
+.sk--photo { width: 100%; aspect-ratio: 1 / 1; border-radius: 0; }
+.sk-body { display: grid; gap: 8px; padding: 12px; }
+.sk--line { height: 12px; }
+.sk--short { width: 40%; }
+.sk--price { height: 16px; width: 35%; }
+.sk-toolbar { display: flex; gap: 8px; margin: 12px 0; }
+.sk--chip { height: 34px; width: 84px; border-radius: 999px; }
+.catalog-screen.fade-in { animation: ah-fade 0.3s ease both; }
+
+/* Полноэкранный просмотр фото: листание пальцем, счётчик, закрытие */
+.pview {
+  position: fixed; inset: 0; z-index: 300; background: #000; display: flex; flex-direction: column;
+  animation: ah-fade 0.2s ease both;
+}
+.pview__top {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px; color: #fff;
+}
+.pview__count { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pview__close {
+  width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 16px;
+}
+.pview__track {
+  flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none;
+}
+.pview__track::-webkit-scrollbar { display: none; }
+.pview__slide { flex: 0 0 100%; scroll-snap-align: center; display: flex; align-items: center; justify-content: center; }
+.pview__slide img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sk, .pview, .catalog-screen.fade-in { animation: none !important; }
+  .pgal__dots span { transition: none !important; }
+}
