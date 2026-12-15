@@ -1243,3 +1243,26 @@ body.theme-light .catalog-screen .link-back[data-back] { background: var(--light
 .catalog-screen .p-card__body, .fav-screen .p-card__body { flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .catalog-screen .p-card__title, .fav-screen .p-card__title { min-height: 2.6em; }
 .catalog-screen .p-card__price, .fav-screen .p-card__price { margin-top: auto; }
+
+/* ===== Админка 2.0: компактный список и страница товара ===== */
+.adm-tools { display: flex; gap: 8px; margin: 12px 0 8px; }
+.adm-search { flex: 1; min-width: 0; font-size: 16px; min-height: 44px; padding: 0 12px; border-radius: 10px; }
+.adm-sort { font-size: 16px; min-height: 44px; padding: 0 8px; border-radius: 10px; max-width: 42%; }
+.adm-list { display: grid; gap: 6px; }
+.adm-group { display: grid; gap: 6px; }
+.adm-item { display: flex; align-items: center; gap: 6px; background: var(--card, #1b1d22); border-radius: 12px; padding: 6px; }
+.adm-item--off { opacity: .55; }
+.adm-item__open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; color: inherit; text-align: left; padding: 4px; min-height: 52px; touch-action: manipulation; }
+.adm-item__thumb { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 8px; object-fit: cover; background: #2a2d33; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #888; }
+.adm-item__text { display: grid; min-width: 0; flex: 1; }
+.adm-item__text strong { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adm-item__text small { font-size: 12px; color: #9aa0a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adm-item__stock { font-size: 11px; color: #ff7a1a; white-space: nowrap; }
+.adm-item__eye { flex: 0 0 auto; min-height: 44px; min-width: 64px; font-size: 12px; border-radius: 10px; border: 1px solid #3a3d44; background: transparent; color: inherit; touch-action: manipulation; }
+.adm-edit-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; position: sticky; top: 0; z-index: 5; background: var(--bg, #0e0f12); padding: 6px 0; }
+.adm-dirty { font-size: 12px; color: #ff7a1a; }
+.adm-open-product { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; background: var(--card, #1b1d22); margin-bottom: 10px; }
+.adm-open-product__thumb { width: 64px; height: 64px; flex: 0 0 64px; border-radius: 10px; object-fit: cover; background: #2a2d33; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #888; }
+.adm-open-product__text { display: grid; min-width: 0; }
+.adm-open-product__text strong { font-size: 16px; overflow-wrap: anywhere; }
+.adm-open-product__text small { color: #9aa0a6; }

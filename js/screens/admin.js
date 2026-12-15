@@ -24,8 +24,10 @@ import {
 import { escapeHtml } from "../core/dom.js";
 
 const state = {
+  editId: null, // открытый товар (страница редактирования) или null — список
+  sort: "new", // new | title | price_asc | price_desc
   query: "",
-  filter: "all", // all | visible | hidden | nophoto
+  filter: "all", // all | in_stock | soon | on_order | out_of_stock | hidden | nophoto | popular
   notice: "",
   noticeKind: "",
   cache: null, // { products, categories, tree } — поиск и фильтр работают без запросов к серверу
@@ -293,22 +295,67 @@ function brandModelBlock(tree) {
     </details>`;
 }
 
-function filtered(products) {
-  const q = state.query.trim().toLowerCase();
-  return products.filter((p) => {
-    if (state.filter === "visible" && !p.is_visible) return false;
-    if (state.filter === "hidden" && p.is_visible) return false;
-    if (state.filter === "nophoto" && (p.product_images || []).length) return false;
-    if (!q) return true;
-    return p.title.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q);
-  });
+const STOCK_SHORT = { in_stock: "В наличии", soon: "Скоро", on_order: "Под заказ", out_of_stock: "Нет в наличии" };
+
+// Текст совместимости для поиска: «BMW 5 серия», «Audi A4» (поколения не важны)
+function fitIndex(tree) {
+  const models = new Map(tree.models.map((m) => [m.id, m]));
+  const brands = new Map(tree.brands.map((b) => [b.id, b]));
+  const idx = new Map();
+  for (const g of tree.generations) {
+    const m = models.get(g.model_id);
+    const b = m && brands.get(m.brand_id);
+    idx.set(g.id, `${b ? b.name : ""} ${m ? m.name : ""}`);
+  }
+  return idx;
 }
 
-// Список по категориям: каждая группа с заголовком и количеством, чтобы не путаться
+function filtered(products, fit, categories) {
+  const q = state.query.trim().toLowerCase();
+  const list = products.filter((p) => {
+    const f = state.filter;
+    if (f === "hidden" && p.is_visible) return false;
+    if (f === "nophoto" && (p.product_images || []).length) return false;
+    if (f === "popular" && !p.is_popular) return false;
+    if (["in_stock", "soon", "on_order", "out_of_stock"].includes(f) && p.stock_status !== f) return false;
+    if (!q) return true;
+    const cat = categories.find((c) => c.id === p.category_id);
+    const hay = [p.title, p.sku, cat ? cat.title : "", ...(p.fitment_ids || []).map((id) => fit.get(id) || "")].join(" ").toLowerCase();
+    return hay.includes(q);
+  });
+  const price = (p) => Number(p.price) || 0;
+  if (state.sort === "title") list.sort((a, b) => naturalOrder(a.title, b.title));
+  if (state.sort === "price_asc") list.sort((a, b) => price(a) - price(b));
+  if (state.sort === "price_desc") list.sort((a, b) => price(b) - price(a));
+  return list;
+}
+
+// Строка товара: миниатюра, название, артикул, цена, статус, видимость. Нажатие — открыть редактирование
+function itemHtml(p) {
+  const main = mainPhoto(p);
+  const id = escapeHtml(p.id);
+  return `
+    <div class="adm-item ${p.is_visible ? "" : "adm-item--off"}">
+      <button type="button" class="adm-item__open" data-edit="${id}">
+        ${main
+          ? `<img class="adm-item__thumb" src="${escapeHtml(productPhotoUrl(main.storage_path))}" alt="" loading="lazy">`
+          : `<span class="adm-item__thumb adm-item__thumb--empty">нет фото</span>`}
+        <span class="adm-item__text">
+          <strong>${escapeHtml(p.title)}</strong>
+          <small>${escapeHtml(p.sku)} · ${money(p)}</small>
+        </span>
+        <span class="adm-item__stock">${STOCK_SHORT[p.stock_status] || ""}</span>
+      </button>
+      <button type="button" class="adm-item__eye" data-toggle="${id}" data-visible="${p.is_visible ? "1" : "0"}">${p.is_visible ? "Видим" : "Скрыт"}</button>
+    </div>`;
+}
+
+// Список по категориям (при сортировке — одним списком)
 function listHtml() {
   const { products, categories, tree } = state.cache;
-  const list = filtered(products);
+  const list = filtered(products, fitIndex(tree), categories);
   if (!list.length) return `<p class="muted">Товаров по этому фильтру нет.</p>`;
+  if (state.sort !== "new") return list.map(itemHtml).join("");
   const groups = new Map();
   for (const p of list) {
     if (!groups.has(p.category_id)) groups.set(p.category_id, []);
@@ -319,21 +366,45 @@ function listHtml() {
     return `
       <section class="adm-group">
         <h3 class="adm-group__title">${escapeHtml(cat ? cat.title : "Без категории")} <span>${items.length}</span></h3>
-        ${items.map((p) => productCard(p, categories, tree)).join("")}
+        ${items.map(itemHtml).join("")}
       </section>`;
   }).join("");
 }
 
-const FILTERS = [["all", "Все"], ["visible", "Видимые"], ["hidden", "Скрытые"], ["nophoto", "Без фото"]];
+const FILTERS = [["all", "Все"], ["in_stock", "В наличии"], ["soon", "Скоро"], ["on_order", "Под заказ"], ["out_of_stock", "Нет"], ["hidden", "Скрытые"], ["nophoto", "Без фото"], ["popular", "Популярные"]];
 function filtersHtml(products) {
   const count = {
     all: products.length,
-    visible: products.filter((p) => p.is_visible).length,
+    in_stock: products.filter((p) => p.stock_status === "in_stock").length,
+    soon: products.filter((p) => p.stock_status === "soon").length,
+    on_order: products.filter((p) => p.stock_status === "on_order").length,
+    out_of_stock: products.filter((p) => p.stock_status === "out_of_stock").length,
     hidden: products.filter((p) => !p.is_visible).length,
     nophoto: products.filter((p) => !(p.product_images || []).length).length,
+    popular: products.filter((p) => p.is_popular).length,
   };
   return `<div class="adm-filters">${FILTERS.map(([key, label]) =>
     `<button type="button" class="adm-filter ${state.filter === key ? "is-on" : ""}" data-filter="${key}">${label} <span>${count[key]}</span></button>`).join("")}</div>`;
+}
+
+// Страница товара: шапка всегда показывает, какой товар открыт
+function editPage(p, categories, tree) {
+  const main = mainPhoto(p);
+  return `
+    <div class="adm-edit-head">
+      <button type="button" class="btn btn--ghost btn--small" data-back-list>← К списку</button>
+      <span class="adm-dirty" data-dirty hidden>Есть несохранённые изменения</span>
+    </div>
+    <div class="adm-open-product">
+      ${main
+        ? `<img class="adm-open-product__thumb" src="${escapeHtml(productPhotoUrl(main.storage_path))}" alt="" loading="lazy">`
+        : `<span class="adm-open-product__thumb adm-item__thumb--empty">нет фото</span>`}
+      <div class="adm-open-product__text">
+        <strong>${escapeHtml(p.title)}</strong>
+        <small>${escapeHtml(p.sku)} · ${money(p)}</small>
+      </div>
+    </div>
+    <div class="adm-edit-page">${productCard(p, categories, tree)}</div>`;
 }
 
 async function page() {
@@ -342,20 +413,32 @@ async function page() {
   }
   const [products, categories, tree] = await Promise.all([listAdminProducts(), getCategories(), getCatalogTree()]);
   state.cache = { products, categories, tree };
+  const editing = state.editId && products.find((p) => p.id === state.editId);
+  if (editing) return editPage(editing, categories, tree);
+  state.editId = null;
   const hidden = products.filter((p) => !p.is_visible).length;
   return `
-    <h1>Управление каталогом</h1>
-    <p class="muted small">Всего товаров: ${products.length} · скрыто: ${hidden}</p>
+    <h1>Товары</h1>
+    <p class="muted small">Всего: ${products.length} · скрыто: ${hidden}</p>
     ${noticeBlock()}
     ${newProductForm(categories, tree)}
-    ${brandModelBlock(tree)}
-    <div class="adm-box"><button type="button" class="adm-bot" data-bot-setup>Настроить бота (кнопка «Старт»)</button></div>
-    ${await ratesBlock()}
     <div class="adm-tools">
-      <input class="adm-search" type="search" placeholder="Поиск по названию или коду" value="${escapeHtml(state.query)}" data-search>
+      <input class="adm-search" type="search" placeholder="Поиск: название, код, BMW, A4, категория" value="${escapeHtml(state.query)}" data-search>
+      <select class="adm-sort" data-sort>
+        <option value="new" ${state.sort === "new" ? "selected" : ""}>Сначала новые</option>
+        <option value="title" ${state.sort === "title" ? "selected" : ""}>По названию</option>
+        <option value="price_asc" ${state.sort === "price_asc" ? "selected" : ""}>Дешевле</option>
+        <option value="price_desc" ${state.sort === "price_desc" ? "selected" : ""}>Дороже</option>
+      </select>
     </div>
     ${filtersHtml(products)}
-    <div class="adm-list">${listHtml()}</div>`;
+    <div class="adm-list">${listHtml()}</div>
+    <details class="adm-new" data-key="settings">
+      <summary class="btn btn--ghost btn--small">Настройки: марки, бот, курсы</summary>
+      ${brandModelBlock(tree)}
+      <div class="adm-box"><button type="button" class="adm-bot" data-bot-setup>Настроить бота (кнопка «Старт»)</button></div>
+      ${await ratesBlock()}
+    </details>`;
 }
 
 function setNotice(kind, text) {
@@ -395,6 +478,11 @@ export default {
 
     // Поиск: перерисовываем только список из кеша, без запросов и без потери фокуса
     root.addEventListener("input", (event) => {
+      // Несохранённые правки в открытом товаре
+      if (event.target.closest(".adm-edit-page") && !state.dirty) {
+        state.dirty = true;
+        root.querySelector("[data-dirty]")?.removeAttribute("hidden");
+      }
       if (event.target.matches("[data-search]") && state.cache) {
         state.query = event.target.value;
         root.querySelector(".adm-list").innerHTML = listHtml();
@@ -627,6 +715,11 @@ export default {
     state.renderBulk = renderBulk;
 
     root.addEventListener("change", async (event) => {
+      if (event.target.matches("[data-sort]")) {
+        state.sort = event.target.value;
+        root.querySelector(".adm-list").innerHTML = listHtml();
+        return;
+      }
       const t = event.target;
       if (t.matches("[data-select]")) {
         if (t.checked) state.selected.add(t.dataset.select);
@@ -775,6 +868,32 @@ export default {
         return refresh();
       }
 
+      if (btn.dataset.edit) {
+        state.editId = btn.dataset.edit;
+        state.dirty = false;
+        await refresh();
+        window.scrollTo(0, 0);
+        return;
+      }
+      if ("backList" in btn.dataset) {
+        if (state.dirty && !confirm("Есть несохранённые изменения. Выйти без сохранения?")) return;
+        state.editId = null;
+        state.dirty = false;
+        await refresh();
+        return;
+      }
+      if (btn.classList.contains("adm-item__eye")) {
+        const visible = btn.dataset.visible !== "1";
+        try {
+          await updateProduct(btn.dataset.toggle, { is_visible: visible });
+          const p = cardById(btn.dataset.toggle);
+          if (p) p.is_visible = visible;
+          setNotice("ok", visible ? "Показан в каталоге" : "Скрыт из каталога");
+        } catch (error) {
+          setNotice("error", errorText(error));
+        }
+        return refresh();
+      }
       if (btn.dataset.addPhoto) {
         // Кнопка сама открывает выбор файла: скрытый input не нажимается пальцем на телефоне
         root.querySelector(`[data-photo-for="${btn.dataset.addPhoto}"]`)?.click();
