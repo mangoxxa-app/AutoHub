@@ -1233,3 +1233,6 @@ body.theme-light .catalog-screen .link-back[data-back] { background: var(--light
 /* Кнопка добавления вынесена из горизонтальной ленты фото: иначе касание превращается в прокрутку и клик теряется */
 .adm-photo-add { margin-top: 8px; }
 .adm-add-photo { touch-action: manipulation; width: 100%; height: 48px; border-radius: 12px; }
+
+/* Двойное касание не должно зумить страницу в админке (iPhone): отключаем двойной тап-зум */
+.adm-card, .adm-card button, .adm-card summary, .adm-new > summary, .adm-filters button, .adm-seg__btn, .adm-photo-add button, .adm-add-photo { touch-action: manipulation; }
