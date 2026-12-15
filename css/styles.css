@@ -1031,7 +1031,8 @@ h2 { font-weight: 700; letter-spacing: -0.01em; }
 }
 .catalog-screen .status--order, .fav-screen .status--order { color: var(--order); background: var(--order-bg); border-color: var(--order-line); }
 .catalog-screen .status--ok, .fav-screen .status--ok { color: var(--ok); background: var(--ok-bg); border-color: var(--ok-line); }
-.catalog-screen .p-card__tag.status, .fav-screen .p-card__tag.status { position: absolute; top: 10px; left: 10px; }
+.catalog-screen .p-card__tag.status, .fav-screen .p-card__tag.status { position: absolute; top: 8px; left: 8px; height: 22px; max-width: calc(100% - 60px); padding: 0 8px 0 7px; gap: 5px; font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; }
+.catalog-screen .p-card__tag.status .status__dot, .fav-screen .p-card__tag.status .status__dot { width: 5px; height: 5px; box-shadow: none; }
 
 /* Свёрнутые фильтры и текстовая ссылка «Не нашли?» (только каталог) */
 .catalog-screen .filters { margin: 4px 0 6px; }

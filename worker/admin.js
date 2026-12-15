@@ -111,15 +111,22 @@ async function updateProduct(env, body) {
   return { ok: true };
 }
 
+// Артикул генерируется автоматически: AH-<время base36>-<случайные 3 символа>
+function generateSku() {
+  return `AH-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+}
+
+const STOCK_STATUSES = ["in_stock", "soon", "on_order", "out_of_stock"];
+
 async function createProduct(env, body) {
   const row = {
     title: typeof body.title === "string" ? body.title.trim() : "",
-    sku: typeof body.sku === "string" ? body.sku.trim() : "",
+    sku: typeof body.sku === "string" && body.sku.trim() ? body.sku.trim() : generateSku(),
     category_id: body.category_id,
     price: Number(body.price),
     currency: "BYN",
     price_type: "fixed",
-    stock_status: body.stock_status === "in_stock" ? "in_stock" : "on_order",
+    stock_status: STOCK_STATUSES.includes(body.stock_status) ? body.stock_status : "on_order",
     description: typeof body.description === "string" && body.description.trim() ? body.description.trim() : null,
     is_visible: body.is_visible !== false,
   };

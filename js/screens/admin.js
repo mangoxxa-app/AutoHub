@@ -192,7 +192,6 @@ function newProductForm(categories, tree) {
       <summary class="btn btn--small">+ Новый товар</summary>
       <form class="lead-form" data-new-product novalidate>
         <label class="field"><span>Название</span><input name="title" maxlength="200" required></label>
-        <label class="field"><span>Код товара (SKU)</span><input name="sku" maxlength="40" placeholder="STW-M3-BLK" required></label>
         <label class="field"><span>Категория</span>
           <select name="category_id" required><option value="">Выберите</option>${options}</select>
         </label>
@@ -777,13 +776,11 @@ export default {
       const f = form.elements;
       const fields = {
         title: f.title.value.trim(),
-        sku: f.sku.value.trim(),
         category_id: f.category_id.value,
         price: f.price.value === "" ? NaN : Number(f.price.value),
         stock_status: f.stock_status.value,
       };
       if (fields.title.length < 3) return (status.textContent = messages.invalid_title);
-      if (!/^[A-Za-z0-9-]{2,40}$/.test(fields.sku)) return (status.textContent = messages.invalid_sku);
       if (!fields.category_id) return (status.textContent = messages.invalid_category_id);
       if (!(fields.price >= 0 && fields.price < 1e6)) return (status.textContent = messages.invalid_price);
 
