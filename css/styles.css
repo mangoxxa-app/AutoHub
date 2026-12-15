@@ -1223,3 +1223,5 @@ body.theme-light .catalog-screen .link-back[data-back] { background: var(--light
 .adm-group { margin-top: 18px; }
 .adm-group__title { font-size: var(--fs-md); margin: 0 0 8px; padding: 8px 2px; border-bottom: 2px solid var(--accent); display: flex; justify-content: space-between; align-items: baseline; }
 .adm-group__title span { font-size: var(--fs-sm); color: var(--dark-muted); font-weight: 600; }
+
+.adm-danger { color: #ff9a9a; border-color: rgba(255,122,122,0.4); }

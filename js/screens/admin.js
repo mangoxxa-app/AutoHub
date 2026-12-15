@@ -12,6 +12,7 @@ import {
   createModel,
   createProduct,
   deletePhoto,
+  deleteProduct,
   getCatalogTree,
   isManager,
   listAdminProducts,
@@ -186,6 +187,7 @@ function productCard(p, categories, tree) {
       <div class="adm-card__foot">
         <button class="btn btn--small" type="button" data-save-card="${escapeHtml(p.id)}">Сохранить текст и цену</button>
         <button class="btn btn--ghost btn--small" type="button" data-duplicate="${escapeHtml(p.id)}">Создать похожий</button>
+        ${p.is_visible ? "" : `<button class="btn btn--ghost btn--small adm-danger" type="button" data-delete-product="${escapeHtml(p.id)}">Удалить навсегда</button>`}
         <span class="adm-card__status" data-status="${escapeHtml(p.id)}" role="status"></span>
       </div>
     </article>`;
@@ -730,6 +732,18 @@ export default {
         return refresh();
       }
 
+      if (btn.dataset.deleteProduct) {
+        const item = state.cache.products.find((x) => x.id === btn.dataset.deleteProduct);
+        if (!confirm(`Удалить «${item ? item.title : "товар"}» навсегда? Фото и совместимость тоже удалятся.`)) return;
+        try {
+          await deleteProduct(btn.dataset.deleteProduct);
+          clearRepositoryCache();
+          setNotice("ok", "Товар удалён");
+        } catch (error) {
+          setNotice("error", errorText(error));
+        }
+        return refresh();
+      }
       if (btn.dataset.delete) {
         if (!confirm("Удалить это фото?")) return;
         try {

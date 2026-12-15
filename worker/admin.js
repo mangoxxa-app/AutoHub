@@ -237,6 +237,22 @@ async function deletePhoto(env, body) {
   return { ok: true };
 }
 
+// Удалить товар насовсем: только скрытый (чтобы не снести видимый по ошибке). Фото из хранилища тоже удаляем.
+async function deleteProduct(env, body) {
+  if (!UUID_RE.test(body.id || "")) return { error: "id", status: 400 };
+  const [product] = await sb(env, `products?select=id,is_visible&id=eq.${encodeURIComponent(body.id)}&limit=1`, { method: "GET" });
+  if (!product) return { error: "not_found", status: 404 };
+  if (product.is_visible) return { error: "visible", status: 400 };
+  const photos = await sb(env, `product_images?select=storage_path&product_id=eq.${encodeURIComponent(body.id)}`, { method: "GET" });
+  await sb(env, `products?id=eq.${encodeURIComponent(body.id)}`, { method: "DELETE", headers: { prefer: "return=minimal" } });
+  for (const ph of photos) {
+    if (!ph.storage_path.startsWith("/") && !ph.storage_path.startsWith("http")) {
+      await fetch(`${SUPABASE_URL}/storage/v1/object/${PHOTO_BUCKET}/${ph.storage_path}`, { method: "DELETE", headers: sbHeaders(env) });
+    }
+  }
+  return { ok: true };
+}
+
 // Точка входа: /api/admin/<action>. Тело — JSON с полем initData (для загрузки фото — multipart).
 // Курс валюты к белорусскому рублю: сколько BYN за 1 единицу. Только USD и RUB.
 async function setRate(env, body) {
@@ -299,6 +315,10 @@ export async function handleAdmin(request, env, action) {
     }
     if (action === "photos/upload") {
       const r = await uploadPhoto(env, formData);
+      return r.error ? json({ error: r.error }, r.status) : json(r);
+    }
+    if (action === "products/delete") {
+      const r = await deleteProduct(env, body);
       return r.error ? json({ error: r.error }, r.status) : json(r);
     }
     if (action === "photos/main") {

@@ -73,6 +73,10 @@ export function setMainPhoto(productId, photoId) {
   return call("photos/main", { product_id: productId, photo_id: photoId });
 }
 
+export function deleteProduct(productId) {
+  return call("products/delete", { id: productId });
+}
+
 export function deletePhoto(photoId) {
   return call("photos/delete", { photo_id: photoId });
 }
