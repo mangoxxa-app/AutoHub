@@ -132,7 +132,8 @@ export function productCard(p) {
     ? `<img class="p-card__photo" src="${escapeHtml(productPhotoUrl(p.image))}" alt="" loading="lazy" decoding="async">`
     : `<span class="p-card__photo p-card__photo--empty" aria-hidden="true"></span>`;
   const brand = `<small class="p-card__brand">${p.brands?.length ? escapeHtml(p.brands.join(" · ")) : "&nbsp;"}</small>`;
-  const meta = `<small class="p-card__meta">${p.series?.length ? `Кузов: ${escapeHtml(p.series.join(", "))}` : "&nbsp;"}</small>`;
+  const metaText = p.series?.length ? `Кузов: ${p.series.join(", ")}` : p.models?.length ? `Модели: ${p.models.join(", ")}` : "";
+  const meta = `<small class="p-card__meta">${metaText ? escapeHtml(metaText) : "&nbsp;"}</small>`;
   return `
     <article class="p-card">
       <button class="p-card__open" data-product="${escapeHtml(p.id)}" aria-label="${escapeHtml(p.title)}">

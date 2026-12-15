@@ -237,6 +237,8 @@ export async function getProductsWithSeries({ categoryId = null, ids = null, pop
       fits: pairs.map((g) => ({ family: g.model.family || g.model.name, body: g.model.brand?.name === "BMW" ? bodyOf(g, g.model) : null })),
       brands: [...new Set(models.map((m) => m.brand?.name).filter(Boolean))],
       series: [...new Set(pairs.filter((g) => g.model.brand?.name === "BMW").map((g) => bodyOf(g, g.model)))],
+      // У остальных марок на карточке показываем модели (A4, A6 и т.д.)
+      models: [...new Set(pairs.filter((g) => g.model.brand?.name !== "BMW").map((g) => g.model.family || g.model.name))],
     };
   });
 }
