@@ -150,7 +150,7 @@ async function catalogTree(env) {
   const [brands, models, generations, spec_definitions] = await Promise.all([
     sb(env, "brands?select=id,name&order=name.asc", { method: "GET" }),
     sb(env, "models?select=id,name,brand_id&order=name.asc", { method: "GET" }),
-    sb(env, "generations?select=id,name,model_id&order=sort_order.asc", { method: "GET" }),
+    sb(env, "generations?select=id,name,body,model_id&order=sort_order.asc", { method: "GET" }),
     sb(env, "spec_definitions?select=id,category_id,key,label,kind,true_label,false_label,sort_order,is_active&is_active=eq.true&order=sort_order.asc", { method: "GET" }),
   ]);
   return { brands, models, generations, spec_definitions };

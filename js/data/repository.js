@@ -97,7 +97,7 @@ export async function getBrands() {
 export async function getFamilies(brandId) {
   const rows = await select(
     "models",
-    `select=id,name,family,generations(name)&brand_id=eq.${encodeURIComponent(brandId)}&order=sort_order.asc,name.asc`
+    `select=id,name,family,generations(name,body)&brand_id=eq.${encodeURIComponent(brandId)}&order=sort_order.asc,name.asc`
   );
   const byFamily = new Map();
   for (const m of rows) {
@@ -211,6 +211,7 @@ export function seriesOf(modelName) {
 
 // Кузов поколения: поколение с буквой E/F/G/U (например, «5 серия» → «F») или, если букв нет, из названия модели.
 export function bodyOf(generation, model) {
+  if (generation?.body) return generation.body;
   const name = String(generation?.name ?? "").trim();
   return /^[EFGU]$/i.test(name) ? name.toUpperCase() : seriesOf(model?.name);
 }
@@ -223,7 +224,7 @@ export async function getProductsWithSeries({ categoryId = null, ids = null, pop
     + (popularOnly ? "&is_popular=eq.true" : "");
   const rows = await select(
     "products",
-    `select=id,title,price,currency,price_type,stock_status,category_id,product_images(storage_path,is_main,sort_order),product_fitment(generation:generations(name, model:models(id, name, family, brand:brands(name))))&is_visible=eq.true${filter}&order=created_at.desc&limit=${Number(limit)}`
+    `select=id,title,price,currency,price_type,stock_status,category_id,product_images(storage_path,is_main,sort_order),product_fitment(generation:generations(name, body, model:models(id, name, family, brand:brands(name))))&is_visible=eq.true${filter}&order=created_at.desc&limit=${Number(limit)}`
   );
   return rows.map((p) => {
     const pairs = (p.product_fitment || []).map((f) => f.generation).filter((g) => g?.model);
