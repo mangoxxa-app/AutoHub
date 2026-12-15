@@ -225,7 +225,7 @@ function fitmentBox(tree, selected, fieldName) {
           return gens.map((g) => `
             <label class="adm-check">
               <input type="checkbox" name="${fieldName}" value="${escapeHtml(g.id)}" ${selected.has(g.id) ? "checked" : ""}>
-              <span>${escapeHtml(m.name)}${gens.length > 1 ? ` · ${escapeHtml(g.name)}` : ""}</span>
+              <span>${escapeHtml(m.name)}${g.name !== "Все поколения" ? ` · ${escapeHtml(g.name)}` : ""}</span>
             </label>`).join("");
         }).join("")}
       </details>`;
