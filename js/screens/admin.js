@@ -159,6 +159,8 @@ function productCard(p, categories, tree, { page = false } = {}) {
             <input type="text" maxlength="200" value="${escapeHtml(p.title ?? "")}" data-title-input="${escapeHtml(p.id)}"></label>
           <label class="adm-field"><span>Цена, BYN</span>
             <input type="number" min="0" step="1" inputmode="numeric" value="${escapeHtml(p.price ?? "")}" data-price-input="${escapeHtml(p.id)}"></label>
+          <label class="adm-field"><span>Срок поставки, недель (для «Под заказ», необязательно)</span>
+            <input type="number" min="1" max="52" step="1" inputmode="numeric" value="${escapeHtml(p.lead_time_weeks ?? "")}" data-lead-input="${escapeHtml(p.id)}"></label>
         </div>
       </details>
 
@@ -658,7 +660,10 @@ export default {
       const priceRaw = root.querySelector(`[data-price-input="${CSS.escape(id)}"]`).value;
       if (title.length < 3) return cardStatus(id, "Название — не короче 3 символов", "error");
       const description = root.querySelector(`[data-desc-input="${CSS.escape(id)}"]`)?.value.trim() || null;
-      const fields = { title, specs: collectSpecs(id), description };
+      const leadRaw = root.querySelector(`[data-lead-input="${CSS.escape(id)}"]`)?.value.trim() ?? "";
+      const lead = leadRaw === "" ? null : Number(leadRaw);
+      if (lead !== null && !(Number.isInteger(lead) && lead >= 1 && lead <= 52)) return cardStatus(id, "Срок — целое число недель от 1 до 52", "error");
+      const fields = { title, specs: collectSpecs(id), description, lead_time_weeks: lead };
       if (priceRaw !== "") {
         const price = Number(priceRaw);
         if (!(price >= 0 && price < 1e6)) return cardStatus(id, messages.invalid_price, "error");
@@ -666,7 +671,7 @@ export default {
       }
       try {
         await updateProduct(id, fields);
-        Object.assign(p, { title, specs: fields.specs, description });
+        Object.assign(p, { title, specs: fields.specs, description, lead_time_weeks: lead });
         if (fields.price !== undefined) Object.assign(p, { price: fields.price, price_type: "fixed" });
         // Полная перерисовка: шапка страницы и статус несохранённых правок обновляются вместе с карточкой
         state.dirty = false;

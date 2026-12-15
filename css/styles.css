@@ -1306,3 +1306,6 @@ body.theme-light .catalog-screen .link-back[data-back] { background: var(--light
 /* Отметка на фото товара: поверх изображения, не сдвигает вёрстку */
 .pgal-wrap { position: relative; }
 .pgal-wrap > .fit-badge { position: absolute; left: 12px; top: 12px; z-index: 2; margin: 0; background: rgba(11, 11, 15, 0.72); }
+
+/* Ориентировочный срок поставки на странице товара «Под заказ» */
+.lead-time { margin: 8px 0 0; font-size: 14px; color: var(--muted, #9aa0a6); }

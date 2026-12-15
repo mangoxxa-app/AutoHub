@@ -166,7 +166,7 @@ export async function getProductFits(productId) {
 export async function getProduct(id) {
   const rows = await select(
     "products",
-    `select=id,title,description,price,currency,price_type,stock_status,category_id,specs&id=eq.${encodeURIComponent(id)}&is_visible=eq.true&limit=1`
+    `select=id,title,description,price,currency,price_type,stock_status,category_id,specs,lead_time_weeks&id=eq.${encodeURIComponent(id)}&is_visible=eq.true&limit=1`
   );
   return rows[0] ?? null;
 }
@@ -237,7 +237,7 @@ export async function getProductsWithSeries({ categoryId = null, ids = null, pop
     + (popularOnly ? "&is_popular=eq.true" : "");
   const rows = await select(
     "products",
-    `select=id,title,price,currency,price_type,stock_status,category_id,product_images(storage_path,is_main,sort_order),product_fitment(generation:generations(name, body, model:models(id, name, family, brand:brands(name))))&is_visible=eq.true${filter}&order=created_at.desc&limit=${Number(limit)}`
+    `select=id,title,price,currency,price_type,stock_status,category_id,lead_time_weeks,product_images(storage_path,is_main,sort_order),product_fitment(generation:generations(name, body, model:models(id, name, family, brand:brands(name))))&is_visible=eq.true${filter}&order=created_at.desc&limit=${Number(limit)}`
   );
   return rows.map((p) => {
     const pairs = (p.product_fitment || []).map((f) => f.generation).filter((g) => g?.model);

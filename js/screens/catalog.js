@@ -241,6 +241,14 @@ function specsBlock(specs, defs) {
   return items ? `<h3 class="pspec__title">Характеристики</h3><ul class="pfeat">${items}</ul>` : "";
 }
 
+// Срок в неделях с правильным склонением: «1 неделя», «3 недели», «5 недель»
+function weeksText(n) {
+  const d10 = n % 10;
+  const d100 = n % 100;
+  const word = d10 === 1 && d100 !== 11 ? "неделя" : d10 >= 2 && d10 <= 4 && (d100 < 12 || d100 > 14) ? "недели" : "недель";
+  return `${n} ${word}`;
+}
+
 function productView(product, images, withOptions, fitment = [], specDefs = []) {
   const fav = isFavorite(product.id);
   return `
@@ -254,6 +262,7 @@ function productView(product, images, withOptions, fitment = [], specDefs = []) 
         </button>
       </div>
       <p class="price-line"><strong>${priceLabel(product)}</strong> ${stockBadge(product)}</p>
+      ${product.stock_status === "on_order" && product.lead_time_weeks ? `<p class="lead-time">Ориентировочно ${weeksText(product.lead_time_weeks)}</p>` : ""}
       ${specsBlock(product.specs, specDefs)}
       ${product.specs?.heating === true ? `<p class="fit-note">Возможность установки зависит от комплектации автомобиля.</p>` : ""}
     </div>
