@@ -62,13 +62,14 @@ export async function getBrands() {
 export async function getFamilies(brandId) {
   const rows = await select(
     "models",
-    `select=id,name,family&brand_id=eq.${encodeURIComponent(brandId)}&order=sort_order.asc,name.asc`
+    `select=id,name,family,generations(name)&brand_id=eq.${encodeURIComponent(brandId)}&order=sort_order.asc,name.asc`
   );
   const byFamily = new Map();
   for (const m of rows) {
     const family = m.family || m.name;
     if (!byFamily.has(family)) byFamily.set(family, new Set());
-    if (m.name) byFamily.get(family).add(seriesOf(m.name));
+    const gens = m.generations?.length ? m.generations : [null];
+    for (const g of gens) byFamily.get(family).add(bodyOf(g, m));
   }
   return [...byFamily].map(([family, bodies]) => ({ family, bodies: [...bodies].filter((b) => b !== "Другие") }));
 }
@@ -173,6 +174,12 @@ export function seriesOf(modelName) {
   return m ? m[1].toUpperCase() : "Другие";
 }
 
+// Кузов поколения: поколение с буквой E/F/G/U (например, «5 серия» → «F») или, если букв нет, из названия модели.
+export function bodyOf(generation, model) {
+  const name = String(generation?.name ?? "").trim();
+  return /^[EFGU]$/i.test(name) ? name.toUpperCase() : seriesOf(model?.name);
+}
+
 // Товары с группами кузовов (по совместимости). Нужно для вкладок E / F / G / U.
 export async function getProductsWithSeries({ categoryId = null, ids = null, popularOnly = false, limit = 200 } = {}) {
   if (ids && !ids.length) return [];
@@ -181,18 +188,19 @@ export async function getProductsWithSeries({ categoryId = null, ids = null, pop
     + (popularOnly ? "&is_popular=eq.true" : "");
   const rows = await select(
     "products",
-    `select=id,title,price,currency,price_type,stock_status,category_id,product_images(storage_path,is_main,sort_order),product_fitment(generation:generations(model:models(id, name, family, brand:brands(name))))&is_visible=eq.true${filter}&order=created_at.desc&limit=${Number(limit)}`
+    `select=id,title,price,currency,price_type,stock_status,category_id,product_images(storage_path,is_main,sort_order),product_fitment(generation:generations(name, model:models(id, name, family, brand:brands(name))))&is_visible=eq.true${filter}&order=created_at.desc&limit=${Number(limit)}`
   );
   return rows.map((p) => {
-    const models = (p.product_fitment || []).map((f) => f.generation?.model).filter(Boolean);
+    const pairs = (p.product_fitment || []).map((f) => f.generation).filter((g) => g?.model);
+    const models = pairs.map((g) => g.model);
     const photos = [...(p.product_images || [])].sort((a, b) => (b.is_main - a.is_main) || (a.sort_order - b.sort_order));
     return {
       ...p,
       image: photos[0]?.storage_path ?? null,
       // Семейство и кузов, к которым подходит товар (для фильтра «Мой авто»)
-      fits: models.map((m) => ({ family: m.family || m.name, body: m.brand?.name === "BMW" ? seriesOf(m.name) : null })),
+      fits: pairs.map((g) => ({ family: g.model.family || g.model.name, body: g.model.brand?.name === "BMW" ? bodyOf(g, g.model) : null })),
       brands: [...new Set(models.map((m) => m.brand?.name).filter(Boolean))],
-      series: [...new Set(models.filter((m) => m.brand?.name === "BMW").map((m) => seriesOf(m.name)))],
+      series: [...new Set(pairs.filter((g) => g.model.brand?.name === "BMW").map((g) => bodyOf(g, g.model)))],
     };
   });
 }

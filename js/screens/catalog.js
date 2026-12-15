@@ -39,6 +39,7 @@ const state = {
 let listCache = [];
 
 const leadMessages = {
+  invalid_car: "Укажите марку и модель авто и год выпуска (4 цифры).",
   invalid_contact: "Укажите телефон или @username (от 3 символов).",
   invalid_options: "Выберите подогрев и цвет рамки.",
   no_init: "Telegram не передал данные входа. Закройте приложение и откройте его снова кнопкой бота.",
@@ -186,9 +187,14 @@ function orderForm({ withOptions }) {
         <input name="contact" type="text" autocomplete="off" maxlength="100" required>
       </label>
       <label class="field">
-        <span>Комментарий (необязательно)</span>
-        <textarea name="comment" rows="3" maxlength="400" placeholder="Марка, модель и год выпуска вашего авто"></textarea>
+        <span>Марка и модель вашего авто</span>
+        <input name="car" type="text" maxlength="100" placeholder="например, BMW 5 серия" required>
       </label>
+      <label class="field">
+        <span>Год выпуска</span>
+        <input name="year" type="text" inputmode="numeric" maxlength="4" placeholder="например, 2015" required>
+      </label>
+      <p class="order__hint">Без марки, модели и года мы не сможем подобрать руль.</p>
       <button class="btn" type="submit">Отправить заявку</button>
       <p class="lead-status" role="status" aria-live="polite"></p>
     </form>`;
@@ -545,8 +551,15 @@ export default {
         }
         lines.push(`Подогрев: ${heated}`, `Цвет рамки: ${frame}`);
       }
-      const comment = form.elements.comment.value.trim();
-      if (comment) lines.push(comment);
+      const car = form.elements.car?.value.trim() || "";
+      const year = form.elements.year?.value.trim() || "";
+      if (form.elements.car) {
+        if (car.length < 2 || !/^(19|20)\d{2}$/.test(year)) {
+          status.textContent = leadMessages.invalid_car;
+          return;
+        }
+        lines.push(`Авто: ${car}, ${year} г.`);
+      }
 
       submit.disabled = true;
       status.textContent = "Отправляем…";
