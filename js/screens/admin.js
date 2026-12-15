@@ -691,6 +691,8 @@ export default {
     const renderBulk = () => {
       const n = state.selected.size;
       bar.hidden = n === 0;
+      // Панель закрывает низ экрана: даём запас, чтобы последние строки были видны
+      root.style.paddingBottom = n ? "340px" : "";
       if (n === 0) return;
       const defs = [...new Map(bulkDefs().map((d) => [d.key, d])).values()];
       bar.innerHTML = `
@@ -726,6 +728,9 @@ export default {
           </select>
           <button type="button" class="btn btn--small" data-bulk-apply="spec">Применить</button>
         </div>
+        <div class="adm-bulk__row">
+          <button type="button" class="btn btn--small adm-danger" data-bulk-apply="delete">Удалить скрытые</button>
+        </div>
         <div class="adm-bulk__status" data-bulk-status></div>`;
       // подписи для да/нет берём из выбранной характеристики
       const keySel = bar.querySelector("[data-bulk-key]");
@@ -744,6 +749,25 @@ export default {
     };
     const applyBulk = async (kind) => {
       const ids = [...state.selected];
+      // Удаление только у скрытых товаров; видимые пропускаем (сервер тоже не удалит видимый)
+      if (kind === "delete") {
+        const targets = ids.map(cardById).filter((p) => p && !p.is_visible);
+        if (!targets.length) return bulkStatus("Среди выбранных нет скрытых товаров — удалять можно только скрытые");
+        const skipped = ids.length - targets.length;
+        if (!confirm(`Удалить навсегда ${targets.length} скрытых товаров? Фото и совместимость тоже удалятся.${skipped ? ` Видимые (${skipped}) не тронем.` : ""}`)) return;
+        let failed = 0;
+        for (const p of targets) {
+          try {
+            await deleteProduct(p.id);
+          } catch {
+            failed += 1;
+          }
+        }
+        clearRepositoryCache();
+        state.selected.clear();
+        setNotice(failed ? "error" : "ok", failed ? `Не удалось удалить: ${failed}` : `Удалено: ${targets.length - failed}`);
+        return refresh();
+      }
       let done = 0;
       let skipped = 0;
       let failed = 0;
