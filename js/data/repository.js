@@ -150,6 +150,19 @@ export async function getProducts({ categoryId = null, limit = 60 } = {}) {
 }
 
 // Карточка товара: описание и совместимость — отдельными запросами.
+// Семейство и кузов, к которым подходит товар (один вид данных для списка и страницы товара)
+function fitsOf(pairs) {
+  return pairs.map((g) => ({ family: g.model.family || g.model.name, body: g.model.brand?.name === "BMW" ? bodyOf(g, g.model) : null }));
+}
+
+export async function getProductFits(productId) {
+  const rows = await select(
+    "product_fitment",
+    `select=generation:generations(name, body, model:models(name, family, brand:brands(name)))&product_id=eq.${encodeURIComponent(productId)}`
+  );
+  return fitsOf(rows.map((r) => r.generation).filter((g) => g?.model));
+}
+
 export async function getProduct(id) {
   const rows = await select(
     "products",
@@ -234,7 +247,7 @@ export async function getProductsWithSeries({ categoryId = null, ids = null, pop
       ...p,
       image: photos[0]?.storage_path ?? null,
       // Семейство и кузов, к которым подходит товар (для фильтра «Мой авто»)
-      fits: pairs.map((g) => ({ family: g.model.family || g.model.name, body: g.model.brand?.name === "BMW" ? bodyOf(g, g.model) : null })),
+      fits: fitsOf(pairs),
       brands: [...new Set(models.map((m) => m.brand?.name).filter(Boolean))],
       series: [...new Set(pairs.filter((g) => g.model.brand?.name === "BMW").map((g) => bodyOf(g, g.model)))],
       // У остальных марок на карточке показываем модели (A4, A6 и т.д.)

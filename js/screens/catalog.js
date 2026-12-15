@@ -4,6 +4,7 @@
 import {
   getCategories,
   getProductsWithSeries,
+  getProductFits,
   getProduct,
   getProductImages,
   getSpecDefinitions,
@@ -127,7 +128,13 @@ function statusTag(p) {
   return `<span class="p-card__tag status ${st.cls}${p.stock_status === "in_stock" ? " p-card__tag--ok" : ""}"><i class="status__dot" aria-hidden="true"></i>${st.label}</span>`;
 }
 
-export function productCard(p) {
+// Совпадение с выбранным авто: только по данным товара (совместимость), без догадок
+function carMatch(p, car) {
+  return Boolean(car && p.fits?.some((f) => f.family === car.family && (!car.body || f.body === car.body)));
+}
+const FIT_BADGE = `<span class="fit-badge">Подходит для вашего авто</span>`;
+
+export function productCard(p, { car = null } = {}) {
   const photo = p.image
     ? `<img class="p-card__photo" src="${escapeHtml(productPhotoUrl(p.image))}" alt="" loading="lazy" decoding="async">`
     : `<span class="p-card__photo p-card__photo--empty" aria-hidden="true"></span>`;
@@ -141,6 +148,7 @@ export function productCard(p) {
         ${statusTag(p)}
         <span class="p-card__body">
           ${brand}
+          ${carMatch(p, car) ? FIT_BADGE : ""}
           <strong class="p-card__title">${escapeHtml(p.title)}</strong>
           <span class="p-card__price">${priceLabel(p)}</span>
           ${meta}
@@ -162,7 +170,8 @@ function productGrid(products) {
         <a class="btn btn--small" href="${MANAGER_URL}" target="_blank" rel="noopener">Написать менеджеру</a>
       </div>`;
   }
-  return `<div class="grid-products">${products.map(productCard).join("")}</div>`;
+  const car = getMyCar();
+  return `<div class="grid-products">${products.map((p) => productCard(p, { car })).join("")}</div>`;
 }
 
 function radioGroup(name, legend, values) {
@@ -236,7 +245,7 @@ function productView(product, images, withOptions, fitment = [], specDefs = []) 
   const fav = isFavorite(product.id);
   return `
     <button class="link-back" data-back="1">← Назад к списку</button>
-    ${gallery(product, images)}
+    <div class="pgal-wrap">${gallery(product, images)}${carMatch(product, getMyCar()) ? FIT_BADGE : ""}</div>
     <div class="pinfo">
       <div class="pinfo__head">
         <h1>${escapeHtml(product.title)}</h1>
@@ -246,6 +255,7 @@ function productView(product, images, withOptions, fitment = [], specDefs = []) 
       </div>
       <p class="price-line"><strong>${priceLabel(product)}</strong> ${stockBadge(product)}</p>
       ${specsBlock(product.specs, specDefs)}
+      ${product.specs?.heating === true ? `<p class="fit-note">Возможность установки зависит от комплектации автомобиля.</p>` : ""}
     </div>
     <details class="order">
       <summary class="btn order__btn"><span>Заказать</span><span class="order__price">${priceLabel(product)}</span></summary>
@@ -273,7 +283,7 @@ function applyFilters(all) {
   if (state.inStock) list = list.filter((p) => p.stock_status === "in_stock");
   const car = getMyCar();
   if (state.myCarOnly && car) {
-    list = list.filter((p) => p.fits?.some((f) => f.family === car.family && (!car.body || f.body === car.body)));
+    list = list.filter((p) => carMatch(p, car));
   }
   if (state.sort === "price-asc" || state.sort === "price-desc") {
     // Товары «По запросу» без цены уходят в конец
@@ -391,11 +401,13 @@ async function renderContent() {
       const product = await getProduct(state.productId);
       if (product) {
         state.productTitle = product.title;
-        const [images, categories, specDefs] = await Promise.all([
+        const [images, categories, specDefs, fits] = await Promise.all([
           getProductImages(product.id),
           getCategories(),
           getSpecDefinitions(product.category_id),
+          getProductFits(product.id),
         ]);
+        product.fits = fits;
         const category = categories.find((c) => c.id === product.category_id);
         // Подогрев и цвет рамки теперь указаны в самом товаре (отдельными позициями), поэтому в заявке их не спрашиваем
         setBackButton(backToList);
@@ -509,6 +521,10 @@ export default {
         // Сердечко меняет только себя, список не перерисовываем
         const on = toggleFavorite(fav.dataset.fav);
         fav.setAttribute("aria-pressed", String(on));
+        // Короткий «пульс» сердечка при добавлении (CSS учитывает системное «уменьшить движение»)
+        fav.classList.remove("is-pop");
+        void fav.offsetWidth;
+        fav.classList.add("is-pop");
         setFavoriteRemote(fav.dataset.fav, on); // сервер — если вход через Telegram; ошибка не мешает
         return;
       }
@@ -590,7 +606,8 @@ export default {
           form.insertAdjacentHTML("afterend", `
             <div class="lead-done" role="status">
               <strong>Заявка отправлена</strong>
-              <p class="muted">${escapeHtml(what)}. Менеджер свяжется с вами в Telegram.</p>
+              <p class="muted">${escapeHtml(what)}. Менеджер свяжется с вами в Telegram, чтобы уточнить наличие и детали.</p>
+              <p class="muted small">Заказ считается согласованным только после подтверждения менеджером.</p>
               <button class="btn btn--ghost" type="button" data-back="1">Вернуться к списку</button>
             </div>`);
           form.remove();
