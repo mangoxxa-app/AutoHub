@@ -2,7 +2,7 @@
 // Каждый маршрут — функция, которая загружает модуль из js/screens (поля: theme, render, mount).
 // Модуль грузится только при переходе на экран, поэтому первый показ не ждёт остальные экраны.
 
-import { syncTelegramColors } from "./telegram.js";
+import { syncTelegramColors, setBackButton } from "./telegram.js";
 
 const DEFAULT_ROUTE = "home";
 
@@ -12,6 +12,7 @@ export function createRouter({ outlet, body, routes, onNavigate }) {
 
   async function show() {
     const current = ++token;
+    setBackButton(null); // экран сам включит кнопку назад, если нужно
     // Ссылка может нести параметр: #catalog/<id> — откроет карточку товара
     const [base, param] = (location.hash || `#${DEFAULT_ROUTE}`).slice(1).split("/");
     const activeName = routes[base] ? base : DEFAULT_ROUTE;

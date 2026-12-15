@@ -18,6 +18,21 @@ export function getTelegramUser() {
   return getWebApp()?.initDataUnsafe?.user ?? null;
 }
 
+// Системная кнопка «назад» Telegram (вверху приложения). handler = null — скрыть.
+let backHandler = null;
+export function setBackButton(handler) {
+  const bb = getWebApp()?.BackButton;
+  if (!bb) return;
+  if (backHandler) bb.offClick?.(backHandler);
+  backHandler = handler;
+  if (handler) {
+    bb.onClick(handler);
+    bb.show();
+  } else {
+    bb.hide();
+  }
+}
+
 // Цвет шапки и фона Telegram под тему экрана.
 export function syncTelegramColors(theme) {
   const tg = getWebApp();

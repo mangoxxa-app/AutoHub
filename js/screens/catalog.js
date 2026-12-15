@@ -10,6 +10,10 @@ import {
   productPhotoUrl,
 } from "../data/repository.js";
 import { escapeHtml } from "../core/dom.js";
+import { setBackButton } from "../core/telegram.js";
+
+// Назад к списку: нажимаем кнопку «назад» на экране, чтобы сработала та же логика
+const backToList = () => document.querySelector("[data-back]")?.click();
 import { isFavorite, toggleFavorite } from "../core/favorites-store.js";
 import { getMyCar } from "../core/my-car-store.js";
 import { setFavoriteRemote } from "../data/me-api.js";
@@ -393,10 +397,12 @@ async function renderContent() {
         ]);
         const category = categories.find((c) => c.id === product.category_id);
         // Подогрев и цвет рамки теперь указаны в самом товаре (отдельными позициями), поэтому в заявке их не спрашиваем
+        setBackButton(backToList);
         return productView(product, images, false, [], specDefs);
       }
       state.productId = null;
     }
+    setBackButton(null);
     const categories = await getCategories();
     return listView(categories);
 }
@@ -523,6 +529,7 @@ export default {
         this.refresh(root);
       } else if (back) {
         state.productId = null;
+        setBackButton(null);
         this.refresh(root);
       }
     });
@@ -583,7 +590,7 @@ export default {
             <div class="lead-done" role="status">
               <strong>Заявка отправлена</strong>
               <p class="muted">${escapeHtml(what)}. Менеджер свяжется с вами в Telegram.</p>
-              <a class="btn btn--ghost" href="#catalog">Вернуться в каталог</a>
+              <button class="btn btn--ghost" type="button" data-back="1">Вернуться к списку</button>
             </div>`);
           form.remove();
         } else {

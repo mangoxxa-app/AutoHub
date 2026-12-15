@@ -1210,3 +1210,7 @@ h2 { font-weight: 700; letter-spacing: -0.01em; }
 .adm-card .link-btn { min-height: 36px; display: inline-flex; align-items: center; }
 .adm-check { min-height: 40px; }
 .adm-fit__brand > summary { min-height: 40px; display: flex; align-items: center; }
+
+/* Назад к списку всегда под рукой: липкая строка вверху карточки товара */
+.catalog-screen .link-back[data-back] { position: sticky; top: 0; z-index: 20; display: block; width: 100%; box-sizing: border-box; padding: 12px 0; margin: 0 0 6px; background: var(--dark-bg); }
+body.theme-light .catalog-screen .link-back[data-back] { background: var(--light-bg); }
