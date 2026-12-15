@@ -1184,7 +1184,7 @@ h2 { font-weight: 700; letter-spacing: -0.01em; }
 .adm-card__status[data-kind="error"] { color: #ff9a9a; }
 .catalog-screen .pspec__title { font-size: var(--fs-md); font-weight: 700; margin: 20px 0 0; letter-spacing: -0.01em; }
 
-.catalog-screen .status--soon, .fav-screen .status--soon { color: #9fc0e6; background: rgba(159,192,230,0.12); border-color: rgba(159,192,230,0.35); }
+.catalog-screen .status--soon, .fav-screen .status--soon { color: #e4eefa; background: linear-gradient(rgba(106,150,204,0.42), rgba(106,150,204,0.42)), rgba(10,10,12,0.88); border-color: rgba(159,192,230,0.75); }
 .catalog-screen .status--out, .fav-screen .status--out { color: #a4a7ae; background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.14); }
 .adm-seg--4 { grid-template-columns: 1fr 1fr; }
 .adm-select { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-right: 4px; flex: 0 0 auto; }
