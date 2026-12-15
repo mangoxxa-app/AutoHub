@@ -82,7 +82,7 @@ function checkFields(fields) {
 async function listProducts(env) {
   const products = await sb(
     env,
-    "products?select=id,sku,title,description,price,currency,price_type,stock_status,is_visible,is_popular,category_id,specs,product_images(id,storage_path,is_main,sort_order),product_fitment(generation_id)&order=created_at.desc&limit=500",
+    "products?select=id,sku,title,description,price,currency,price_type,stock_status,is_visible,is_popular,category_id,specs,updated_at,product_images(id,storage_path,is_main,sort_order),product_fitment(generation_id)&order=created_at.desc&limit=500",
     { method: "GET" }
   );
   return products.map((p) => ({
@@ -107,6 +107,7 @@ async function updateProduct(env, body) {
   const bad = checkFields(fields);
   if (bad) return { error: `invalid_${bad}`, status: 400 };
   if (fields.price !== undefined) fields.price_type = "fixed";
+  fields.updated_at = new Date().toISOString();
   await sb(env, `products?id=eq.${encodeURIComponent(body.id)}`, { method: "PATCH", body: JSON.stringify(fields), headers: { prefer: "return=minimal" } });
   return { ok: true };
 }
@@ -184,6 +185,7 @@ async function setFitment(env, body) {
     const rows = [...new Set(gens)].map((generation_id) => ({ product_id: body.product_id, generation_id }));
     await sb(env, "product_fitment", { method: "POST", body: JSON.stringify(rows), headers: { prefer: "return=minimal" } });
   }
+  await sb(env, `products?id=eq.${pid}`, { method: "PATCH", body: JSON.stringify({ updated_at: new Date().toISOString() }), headers: { prefer: "return=minimal" } });
   return { ok: true };
 }
 

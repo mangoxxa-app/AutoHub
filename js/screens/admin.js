@@ -22,6 +22,7 @@ import {
   uploadPhoto,
 } from "../data/admin-api.js";
 import { escapeHtml } from "../core/dom.js";
+import { setBackButton } from "../core/telegram.js";
 
 const state = {
   editId: null, // открытый товар (страница редактирования) или null — список
@@ -108,13 +109,14 @@ function specsBlock(p, tree) {
     </div>`;
 }
 
-function productCard(p, categories, tree) {
+function productCard(p, categories, tree, { page = false } = {}) {
   const main = mainPhoto(p);
   const photos = p.product_images || [];
   const cat = categories.find((c) => c.id === p.category_id);
   const seg = (value, label, on) => `<button type="button" class="adm-seg__btn ${on ? "is-on" : ""}" data-stock="${escapeHtml(p.id)}" data-value="${value}">${label}</button>`;
   return `
     <article class="adm-card ${p.is_visible ? "" : "adm-card--off"}" data-product="${escapeHtml(p.id)}">
+      ${page ? "" : `
       <div class="adm-card__head">
         <label class="adm-select" title="Выбрать для массового изменения"><input type="checkbox" data-select="${escapeHtml(p.id)}" ${state.selected?.has(p.id) ? "checked" : ""}></label>
         ${main
@@ -129,7 +131,7 @@ function productCard(p, categories, tree) {
           </div>
         </div>
       </div>
-
+      `}
       <div class="adm-block-label">Наличие</div>
       <div class="adm-seg">
         ${seg("in_stock", "В наличии", p.stock_status === "in_stock")}
@@ -149,13 +151,21 @@ function productCard(p, categories, tree) {
 
       ${specsBlock(p, tree)}
 
-      <details class="adm-section" data-key="edit-${escapeHtml(p.id)}">
-        <summary>Название, цена, описание, совместимость</summary>
+      <details class="adm-section" data-key="edit-${escapeHtml(p.id)}" ${page ? "open" : ""}>
+        <summary>Название и цена</summary>
         <div class="adm-edit" data-edit-for="${escapeHtml(p.id)}">
           <label class="adm-field"><span>Название</span>
             <input type="text" maxlength="200" value="${escapeHtml(p.title ?? "")}" data-title-input="${escapeHtml(p.id)}"></label>
           <label class="adm-field"><span>Цена, BYN</span>
             <input type="number" min="0" step="1" inputmode="numeric" value="${escapeHtml(p.price ?? "")}" data-price-input="${escapeHtml(p.id)}"></label>
+        </div>
+      </details>
+
+      <details class="adm-section" data-key="desc-${escapeHtml(p.id)}" ${p.description ? "open" : ""}>
+        <summary>Описание${p.description ? "" : " (необязательно)"}</summary>
+        <div class="adm-edit">
+          <label class="adm-field"><span>Текст для карточки товара</span>
+            <textarea rows="4" maxlength="2000" data-desc-input="${escapeHtml(p.id)}">${escapeHtml(p.description ?? "")}</textarea></label>
         </div>
       </details>
 
@@ -325,6 +335,7 @@ function filtered(products, fit, categories) {
   });
   const price = (p) => Number(p.price) || 0;
   if (state.sort === "title") list.sort((a, b) => naturalOrder(a.title, b.title));
+  if (state.sort === "recent") list.sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
   if (state.sort === "price_asc") list.sort((a, b) => price(a) - price(b));
   if (state.sort === "price_desc") list.sort((a, b) => price(b) - price(a));
   return list;
@@ -336,6 +347,7 @@ function itemHtml(p) {
   const id = escapeHtml(p.id);
   return `
     <div class="adm-item ${p.is_visible ? "" : "adm-item--off"}">
+      <label class="adm-select" title="Выбрать для массового изменения"><input type="checkbox" data-select="${id}" ${state.selected?.has(p.id) ? "checked" : ""}></label>
       <button type="button" class="adm-item__open" data-edit="${id}">
         ${main
           ? `<img class="adm-item__thumb" src="${escapeHtml(productPhotoUrl(main.storage_path))}" alt="" loading="lazy">`
@@ -404,7 +416,7 @@ function editPage(p, categories, tree) {
         <small>${escapeHtml(p.sku)} · ${money(p)}</small>
       </div>
     </div>
-    <div class="adm-edit-page">${productCard(p, categories, tree)}</div>`;
+    <div class="adm-edit-page">${productCard(p, categories, tree, { page: true })}</div>`;
 }
 
 async function page() {
@@ -426,6 +438,7 @@ async function page() {
       <input class="adm-search" type="search" placeholder="Поиск: название, код, BMW, A4, категория" value="${escapeHtml(state.query)}" data-search>
       <select class="adm-sort" data-sort>
         <option value="new" ${state.sort === "new" ? "selected" : ""}>Сначала новые</option>
+        <option value="recent" ${state.sort === "recent" ? "selected" : ""}>Недавно изменённые</option>
         <option value="title" ${state.sort === "title" ? "selected" : ""}>По названию</option>
         <option value="price_asc" ${state.sort === "price_asc" ? "selected" : ""}>Дешевле</option>
         <option value="price_desc" ${state.sort === "price_desc" ? "selected" : ""}>Дороже</option>
@@ -474,6 +487,8 @@ export default {
       });
       // Остаёмся на том же месте, где были (не прыгаем вверх после сохранения или загрузки фото)
       window.scrollTo(0, y);
+      // Системная кнопка «Назад» в Telegram: из товара — к списку, из списка — выход (как обычно)
+      setBackButton(state.editId ? () => root.querySelector("[data-back-list]")?.click() : null);
     };
 
     // Поиск: перерисовываем только список из кеша, без запросов и без потери фокуса
@@ -506,8 +521,14 @@ export default {
       if (!el || !p) return refresh();
       const open = new Set([...el.querySelectorAll("details[open][data-key]")].map((d) => d.dataset.key));
       const tmp = document.createElement("div");
-      tmp.innerHTML = productCard(p, state.cache.categories, state.cache.tree).trim();
+      tmp.innerHTML = productCard(p, state.cache.categories, state.cache.tree, { page: true }).trim();
       const next = tmp.firstElementChild;
+      // Быстрое действие (наличие, видимость) не должно стирать несохранённый текст
+      ["data-title-input", "data-price-input", "data-desc-input"].forEach((attr) => {
+        const from = el.querySelector(`[${attr}="${CSS.escape(id)}"]`);
+        const to = next.querySelector(`[${attr}="${CSS.escape(id)}"]`);
+        if (from && to) to.value = from.value;
+      });
       next.querySelectorAll("details[data-key]").forEach((d) => {
         if (open.has(d.dataset.key)) d.open = true;
       });
@@ -577,7 +598,8 @@ export default {
       const title = root.querySelector(`[data-title-input="${CSS.escape(id)}"]`).value.trim();
       const priceRaw = root.querySelector(`[data-price-input="${CSS.escape(id)}"]`).value;
       if (title.length < 3) return cardStatus(id, "Название — не короче 3 символов", "error");
-      const fields = { title, specs: collectSpecs(id) };
+      const description = root.querySelector(`[data-desc-input="${CSS.escape(id)}"]`)?.value.trim() || null;
+      const fields = { title, specs: collectSpecs(id), description };
       if (priceRaw !== "") {
         const price = Number(priceRaw);
         if (!(price >= 0 && price < 1e6)) return cardStatus(id, messages.invalid_price, "error");
@@ -585,10 +607,12 @@ export default {
       }
       try {
         await updateProduct(id, fields);
-        Object.assign(p, { title, specs: fields.specs });
+        Object.assign(p, { title, specs: fields.specs, description });
         if (fields.price !== undefined) Object.assign(p, { price: fields.price, price_type: "fixed" });
-        rerenderCard(id);
-        cardStatus(id, "Сохранено");
+        // Полная перерисовка: шапка страницы и статус несохранённых правок обновляются вместе с карточкой
+        state.dirty = false;
+        await refresh();
+        setNotice("ok", "Сохранено");
       } catch (error) {
         cardStatus(id, errorText(error), "error");
       }
@@ -881,18 +905,6 @@ export default {
         state.dirty = false;
         await refresh();
         return;
-      }
-      if (btn.classList.contains("adm-item__eye")) {
-        const visible = btn.dataset.visible !== "1";
-        try {
-          await updateProduct(btn.dataset.toggle, { is_visible: visible });
-          const p = cardById(btn.dataset.toggle);
-          if (p) p.is_visible = visible;
-          setNotice("ok", visible ? "Показан в каталоге" : "Скрыт из каталога");
-        } catch (error) {
-          setNotice("error", errorText(error));
-        }
-        return refresh();
       }
       if (btn.dataset.addPhoto) {
         // Кнопка сама открывает выбор файла: скрытый input не нажимается пальцем на телефоне
