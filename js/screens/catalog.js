@@ -129,7 +129,7 @@ function statusTag(p) {
 
 export function productCard(p) {
   const photo = p.image
-    ? `<img class="p-card__photo" src="${escapeHtml(productPhotoUrl(p.image))}" alt="" loading="lazy">`
+    ? `<img class="p-card__photo" src="${escapeHtml(productPhotoUrl(p.image))}" alt="" loading="lazy" decoding="async">`
     : `<span class="p-card__photo p-card__photo--empty" aria-hidden="true"></span>`;
   const brand = p.brands?.length ? `<small class="p-card__brand">${escapeHtml(p.brands.join(" · "))}</small>` : "";
   const meta = p.series?.length ? `<small class="p-card__meta">Кузов: ${escapeHtml(p.series.join(", "))}</small>` : "";

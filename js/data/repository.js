@@ -16,6 +16,32 @@ export function prefetchCatalog() {
 
 export function clearRepositoryCache() {
   cache.clear();
+  // Тот же кэш в sessionStorage: после правок в админке его тоже сбрасываем
+  try {
+    Object.keys(sessionStorage).filter((k) => k.startsWith(STORE_PREFIX)).forEach((k) => sessionStorage.removeItem(k));
+  } catch {
+    // хранилище недоступно — кэш только в памяти
+  }
+}
+
+// Копия ответа в sessionStorage: при повторном открытии мини-приложения каталог показывается сразу, без ожидания сети
+const STORE_PREFIX = "ah:";
+function readStore(key) {
+  try {
+    const raw = sessionStorage.getItem(STORE_PREFIX + key);
+    if (!raw) return null;
+    const stored = JSON.parse(raw);
+    return Date.now() - stored.at < CACHE_TTL_MS ? stored.rows : null;
+  } catch {
+    return null;
+  }
+}
+function writeStore(key, rows) {
+  try {
+    sessionStorage.setItem(STORE_PREFIX + key, JSON.stringify({ at: Date.now(), rows }));
+  } catch {
+    // переполнено или недоступно — не страшно
+  }
 }
 
 async function fetchRows(table, query) {
@@ -36,7 +62,16 @@ function select(table, query) {
   const key = `${table}?${query}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.promise;
-  const promise = fetchRows(table, query).catch((error) => {
+  const stored = readStore(key);
+  if (stored) {
+    const promise = Promise.resolve(stored);
+    cache.set(key, { at: Date.now(), promise });
+    return promise;
+  }
+  const promise = fetchRows(table, query).then((rows) => {
+    writeStore(key, rows);
+    return rows;
+  }).catch((error) => {
     // Ошибку не кэшируем: следующий переход попробует снова
     cache.delete(key);
     throw error;
