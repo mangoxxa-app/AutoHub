@@ -24,7 +24,7 @@ import { escapeHtml } from "../core/dom.js";
 
 const state = {
   query: "",
-  onlyHidden: false,
+  filter: "all", // all | visible | hidden | nophoto
   notice: "",
   noticeKind: "",
   cache: null, // { products, categories, tree } — поиск и фильтр работают без запросов к серверу
@@ -277,18 +277,44 @@ function brandModelBlock(tree) {
 function filtered(products) {
   const q = state.query.trim().toLowerCase();
   return products.filter((p) => {
-    if (state.onlyHidden && p.is_visible) return false;
+    if (state.filter === "visible" && !p.is_visible) return false;
+    if (state.filter === "hidden" && p.is_visible) return false;
+    if (state.filter === "nophoto" && (p.product_images || []).length) return false;
     if (!q) return true;
     return p.title.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q);
   });
 }
 
+// Список по категориям: каждая группа с заголовком и количеством, чтобы не путаться
 function listHtml() {
   const { products, categories, tree } = state.cache;
   const list = filtered(products);
-  return list.length
-    ? list.map((p) => productCard(p, categories, tree)).join("")
-    : `<p class="muted">Товаров по этому фильтру нет.</p>`;
+  if (!list.length) return `<p class="muted">Товаров по этому фильтру нет.</p>`;
+  const groups = new Map();
+  for (const p of list) {
+    if (!groups.has(p.category_id)) groups.set(p.category_id, []);
+    groups.get(p.category_id).push(p);
+  }
+  return [...groups].map(([catId, items]) => {
+    const cat = categories.find((c) => c.id === catId);
+    return `
+      <section class="adm-group">
+        <h3 class="adm-group__title">${escapeHtml(cat ? cat.title : "Без категории")} <span>${items.length}</span></h3>
+        ${items.map((p) => productCard(p, categories, tree)).join("")}
+      </section>`;
+  }).join("");
+}
+
+const FILTERS = [["all", "Все"], ["visible", "Видимые"], ["hidden", "Скрытые"], ["nophoto", "Без фото"]];
+function filtersHtml(products) {
+  const count = {
+    all: products.length,
+    visible: products.filter((p) => p.is_visible).length,
+    hidden: products.filter((p) => !p.is_visible).length,
+    nophoto: products.filter((p) => !(p.product_images || []).length).length,
+  };
+  return `<div class="adm-filters">${FILTERS.map(([key, label]) =>
+    `<button type="button" class="adm-filter ${state.filter === key ? "is-on" : ""}" data-filter="${key}">${label} <span>${count[key]}</span></button>`).join("")}</div>`;
 }
 
 async function page() {
@@ -308,8 +334,8 @@ async function page() {
     ${await ratesBlock()}
     <div class="adm-tools">
       <input class="adm-search" type="search" placeholder="Поиск по названию или коду" value="${escapeHtml(state.query)}" data-search>
-      <label class="adm-check"><input type="checkbox" data-only-hidden ${state.onlyHidden ? "checked" : ""}> Только скрытые</label>
     </div>
+    ${filtersHtml(products)}
     <div class="adm-list">${listHtml()}</div>`;
 }
 
@@ -565,11 +591,7 @@ export default {
         else state.selected.delete(t.dataset.select);
         return renderBulk();
       }
-      if (t.matches("[data-only-hidden]")) {
-        state.onlyHidden = t.checked;
-        root.querySelector(".adm-list").innerHTML = listHtml();
-        return;
-      }
+
       if (t.matches("[data-photo-for]") && t.files?.[0]) {
         // Берём файл и id сразу: перерисовка карточки удаляет input и может сбросить файл
         const productId = t.dataset.photoFor;
@@ -596,6 +618,12 @@ export default {
         group.dataset.value = btn.dataset.value;
         group.querySelectorAll("[data-spec-btn]").forEach((b) => b.classList.toggle("is-on", b === btn));
         return quickSave(group.dataset.pid, { specs: collectSpecs(group.dataset.pid) }, "Сохранено");
+      }
+      if (btn.dataset.filter) {
+        state.filter = btn.dataset.filter;
+        root.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("is-on", b === btn));
+        root.querySelector(".adm-list").innerHTML = listHtml();
+        return;
       }
       if (btn.dataset.stock) {
         return quickSave(btn.dataset.stock, { stock_status: btn.dataset.value }, STOCK_LABEL[btn.dataset.value] ? `Отмечено: ${STOCK_LABEL[btn.dataset.value]}` : "Сохранено");
