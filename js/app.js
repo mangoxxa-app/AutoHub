@@ -24,4 +24,4 @@ const router = createRouter({
 router.start();
 
 // Прогрев каталога после первого показа, чтобы переход в каталог не ждал сеть
-setTimeout(() => prefetchCatalog(), 800);
+prefetchCatalog();

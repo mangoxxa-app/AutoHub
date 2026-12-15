@@ -1236,3 +1236,10 @@ body.theme-light .catalog-screen .link-back[data-back] { background: var(--light
 
 /* Двойное касание не должно зумить страницу в админке (iPhone): отключаем двойной тап-зум */
 .adm-card, .adm-card button, .adm-card summary, .adm-new > summary, .adm-filters button, .adm-seg__btn, .adm-photo-add button, .adm-add-photo { touch-action: manipulation; }
+
+/* Карточки каталога одного размера: цена внизу, заголовок в две строки */
+.catalog-screen .p-card, .fav-screen .p-card { display: flex; flex-direction: column; }
+.catalog-screen .p-card__open, .fav-screen .p-card__open { flex: 1; display: flex; flex-direction: column; }
+.catalog-screen .p-card__body, .fav-screen .p-card__body { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.catalog-screen .p-card__title, .fav-screen .p-card__title { min-height: 2.6em; }
+.catalog-screen .p-card__price, .fav-screen .p-card__price { margin-top: auto; }

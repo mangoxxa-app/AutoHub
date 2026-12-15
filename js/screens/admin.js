@@ -221,13 +221,20 @@ function fitmentBox(tree, selected, fieldName) {
       <details class="adm-fit__brand">
         <summary>${escapeHtml(brand.name)}${picked ? ` · выбрано: ${picked}` : ""}</summary>
         ${models.map((m) => {
-          const gens = tree.generations
-            .filter((g) => g.model_id === m.id)
-            .sort((a, b) => (a.name === "Все поколения" ? -1 : b.name === "Все поколения" ? 1 : naturalOrder(a.name, b.name)));
-          return gens.map((g) => `
+          // Одна галочка на модель (у BMW — на кузов E/F/G): годы в списке не показываем
+          const isBmw = brand.name === "BMW";
+          const groups = new Map();
+          for (const g of tree.generations.filter((x) => x.model_id === m.id)) {
+            const key = isBmw ? (g.body || g.name) : "all";
+            if (!groups.has(key)) groups.set(key, { label: isBmw ? `${m.name} · ${key}` : m.name, ids: [] });
+            groups.get(key).ids.push(g.id);
+          }
+          return [...groups.values()]
+            .sort((a, b) => naturalOrder(a.label, b.label))
+            .map((gr) => `
             <label class="adm-check">
-              <input type="checkbox" name="${fieldName}" value="${escapeHtml(g.id)}" ${selected.has(g.id) ? "checked" : ""}>
-              <span>${escapeHtml(m.name)}${g.name !== "Все поколения" ? ` · ${escapeHtml(g.name)}` : ""}</span>
+              <input type="checkbox" name="${fieldName}" value="${escapeHtml(gr.ids.join(","))}" ${gr.ids.some((id) => selected.has(id)) ? "checked" : ""}>
+              <span>${escapeHtml(gr.label)}</span>
             </label>`).join("");
         }).join("")}
       </details>`;
@@ -690,7 +697,7 @@ export default {
 
       if (btn.dataset.saveFit) {
         const box = root.querySelector(`[data-fit-for="${btn.dataset.saveFit}"]`);
-        const ids = [...box.querySelectorAll("input[type=checkbox]:checked")].map((i) => i.value);
+        const ids = [...box.querySelectorAll("input[type=checkbox]:checked")].flatMap((i) => i.value.split(","));
         try {
           await setFitment(btn.dataset.saveFit, ids);
           setNotice("ok", "Совместимость сохранена");

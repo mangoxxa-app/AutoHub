@@ -131,8 +131,8 @@ export function productCard(p) {
   const photo = p.image
     ? `<img class="p-card__photo" src="${escapeHtml(productPhotoUrl(p.image))}" alt="" loading="lazy" decoding="async">`
     : `<span class="p-card__photo p-card__photo--empty" aria-hidden="true"></span>`;
-  const brand = p.brands?.length ? `<small class="p-card__brand">${escapeHtml(p.brands.join(" · "))}</small>` : "";
-  const meta = p.series?.length ? `<small class="p-card__meta">Кузов: ${escapeHtml(p.series.join(", "))}</small>` : "";
+  const brand = `<small class="p-card__brand">${p.brands?.length ? escapeHtml(p.brands.join(" · ")) : "&nbsp;"}</small>`;
+  const meta = `<small class="p-card__meta">${p.series?.length ? `Кузов: ${escapeHtml(p.series.join(", "))}` : "&nbsp;"}</small>`;
   return `
     <article class="p-card">
       <button class="p-card__open" data-product="${escapeHtml(p.id)}" aria-label="${escapeHtml(p.title)}">
