@@ -1214,3 +1214,12 @@ h2 { font-weight: 700; letter-spacing: -0.01em; }
 /* Назад к списку всегда под рукой: липкая строка вверху карточки товара */
 .catalog-screen .link-back[data-back] { position: sticky; top: 0; z-index: 20; display: block; width: 100%; box-sizing: border-box; padding: 12px 0; margin: 0 0 6px; background: var(--dark-bg); }
 body.theme-light .catalog-screen .link-back[data-back] { background: var(--light-bg); }
+
+/* Список товаров в админке: фильтры и группы по категориям */
+.adm-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.adm-filter { min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--dark-muted); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+.adm-filter span { opacity: 0.7; margin-left: 4px; }
+.adm-filter.is-on { background: var(--accent); border-color: var(--accent); color: #0b0b0e; }
+.adm-group { margin-top: 18px; }
+.adm-group__title { font-size: var(--fs-md); margin: 0 0 8px; padding: 8px 2px; border-bottom: 2px solid var(--accent); display: flex; justify-content: space-between; align-items: baseline; }
+.adm-group__title span { font-size: var(--fs-sm); color: var(--dark-muted); font-weight: 600; }
