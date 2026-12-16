@@ -1056,7 +1056,7 @@ h2 { font-weight: 700; letter-spacing: -0.01em; }
 .catalog-screen .help-link::-webkit-details-marker { display: none; }
 
 /* Липкая кнопка «Заказать» на странице товара: видна при прокрутке, пока форма свёрнута */
-.catalog-screen .order:not(.order--general):not([open]) {
+.catalog-screen .order:not(.order--general):not(.order--notify):not([open]) {
   position: sticky; bottom: calc(var(--nav-h) + var(--safe-b) + 10px); z-index: 20; margin-top: 18px;
   filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55));
 }
@@ -1399,3 +1399,18 @@ body.theme-light .catalog-screen .link-back[data-back] { background: var(--light
 .trust__row { margin: 0; display: grid; gap: 2px; font-size: 13px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
 .trust__row strong { color: var(--text-strong); }
 .trust__row span { color: var(--text-muted, #9aa0a8); }
+
+/* Правки страницы товара и карточек (по замечаниям с телефона) */
+/* Фото: квадратная область без широких серых полос, снимок по центру */
+.pgal__slide { aspect-ratio: 1 / 1; background: var(--graphite-1); display: flex; align-items: center; justify-content: center; }
+/* «Назад к списку» — слева, липкая строка под верхней панелью (а не за ней) */
+.catalog-screen .link-back[data-back] { text-align: left; top: var(--topbar-h, 0px); }
+/* «Сообщить, когда появится» — обычная кнопка, не липкая: не перекрывает «Заказать» */
+.catalog-screen .order--notify { margin-top: 10px; }
+/* Популярные: карточки одной высоты */
+.row-products__item { display: flex; }
+.row-products__item > .p-card { flex: 1; }
+/* Полноэкранное фото по центру всего экрана: верхняя строка поверх */
+.pview__top { position: absolute; top: 0; left: 0; right: 0; z-index: 2; }
+.pview__track { height: 100%; }
+.catalog-screen .order--notify .order__btn { justify-content: center; }

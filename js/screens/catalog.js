@@ -571,6 +571,10 @@ export default {
       openViewer(urls, [...track.children].indexOf(img.parentElement));
     });
 
+    // Высота верхней панели нужна, чтобы строка «Назад к списку» не пряталась под ней
+    const topbar = document.querySelector(".topbar");
+    if (topbar) document.documentElement.style.setProperty("--topbar-h", `${topbar.offsetHeight}px`);
+
     // «Спросить о товаре»: ссылка сама подставляет текст; копия в буфер — запасной путь, если Telegram его не подставит
     root.addEventListener("click", (event) => {
       if (!inCatalog(event)) return;
