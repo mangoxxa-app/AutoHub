@@ -166,7 +166,7 @@ export async function getProductFits(productId) {
 export async function getProduct(id) {
   const rows = await select(
     "products",
-    `select=id,title,description,price,currency,price_type,stock_status,category_id,specs,lead_time_weeks&id=eq.${encodeURIComponent(id)}&is_visible=eq.true&limit=1`
+    `select=id,sku,title,description,price,currency,price_type,stock_status,category_id,specs,lead_time_weeks&id=eq.${encodeURIComponent(id)}&is_visible=eq.true&limit=1`
   );
   return rows[0] ?? null;
 }

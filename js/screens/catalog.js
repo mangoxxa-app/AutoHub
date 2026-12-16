@@ -54,6 +54,52 @@ const leadMessages = {
   network: "Нет связи с сервером. Проверьте интернет и попробуйте снова.",
 };
 
+// Блок «О покупке»: только подтверждённые факты (порядок заказа и гарантия — из раздела «Инструкция»).
+// Доставку, самовывоз и возврат добавим после подтверждения условий владельцем: delivery / returns.
+const TRUST = {
+  steps: ["Оставьте заявку на товар", "Менеджер уточнит наличие и детали", "Заказ согласован после подтверждения менеджером"],
+  rows: [{ title: "Гарантия", text: "3 месяца на товар" }],
+  delivery: null,
+  returns: null,
+};
+
+function trustBlock() {
+  const rows = [...TRUST.rows, TRUST.delivery && { title: "Получение", text: TRUST.delivery }, TRUST.returns && { title: "Возврат", text: TRUST.returns }].filter(Boolean);
+  return `
+    <section class="trust" aria-label="О покупке">
+      <h3 class="trust__title">О покупке</h3>
+      <ol class="trust__steps">${TRUST.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ol>
+      ${rows.map((r) => `<p class="trust__row"><strong>${escapeHtml(r.title)}</strong><span>${escapeHtml(r.text)}</span></p>`).join("")}
+    </section>`;
+}
+
+// Готовый вопрос менеджеру: название, артикул, цена и авто клиента — печатать не нужно
+function askText(product) {
+  const car = getMyCar();
+  const lines = ["Здравствуйте! Вопрос по товару:", product.title];
+  if (product.sku) lines.push(`Артикул: ${product.sku}`);
+  lines.push(`Цена: ${priceLabel(product)}`);
+  if (car) lines.push(`Авто: ${[car.brandName, car.family, car.body ? `(${car.body})` : ""].filter(Boolean).join(" ")}`);
+  return lines.join("\n");
+}
+
+// Статусы, при которых клиент может оставить запрос «сообщить, когда появится»
+const WAITABLE = ["soon", "out_of_stock"];
+
+function notifyForm() {
+  const username = getWebApp()?.initDataUnsafe?.user?.username;
+  return `
+    <form class="lead-form" data-lead-form data-kind="notify" novalidate>
+      <label class="field">
+        <span>Телефон или @username</span>
+        <input name="contact" type="text" autocomplete="off" maxlength="100" value="${username ? escapeHtml(`@${username}`) : ""}" required>
+      </label>
+      <p class="order__hint">Запрос получит менеджер. Когда товар появится, мы сообщим вам в Telegram.</p>
+      <button class="btn" type="submit">Сообщить мне</button>
+      <p class="lead-status" role="status" aria-live="polite"></p>
+    </form>`;
+}
+
 // Текущая валюта и курсы (BYN = 1). Заполняются в renderContent.
 let money = { currency: "BYN", rates: { BYN: 1 } };
 
@@ -270,7 +316,14 @@ function productView(product, images, withOptions, fitment = [], specDefs = []) 
       <summary class="btn order__btn"><span>Заказать</span><span class="order__price">${priceLabel(product)}</span></summary>
       ${orderForm({ withOptions })}
     </details>
-    <a class="btn btn--ghost manager-link" href="${MANAGER_URL}" target="_blank" rel="noopener">Написать менеджеру</a>`;
+    ${WAITABLE.includes(product.stock_status) ? `
+    <details class="order order--notify">
+      <summary class="btn btn--ghost order__btn"><span>Сообщить, когда появится</span></summary>
+      ${notifyForm()}
+    </details>` : ""}
+    <a class="btn btn--ghost manager-link" data-ask="${escapeHtml(askText(product))}" href="${MANAGER_URL}?text=${encodeURIComponent(askText(product))}" target="_blank" rel="noopener">Спросить о товаре</a>
+    <p class="ask-hint" hidden>Текст вопроса скопирован. Если он не появился в чате, просто вставьте его.</p>
+    ${trustBlock()}`;
 }
 
 const SORTS = [
@@ -518,6 +571,18 @@ export default {
       openViewer(urls, [...track.children].indexOf(img.parentElement));
     });
 
+    // «Спросить о товаре»: ссылка сама подставляет текст; копия в буфер — запасной путь, если Telegram его не подставит
+    root.addEventListener("click", (event) => {
+      if (!inCatalog(event)) return;
+      const ask = event.target.closest?.("[data-ask]");
+      if (!ask) return;
+      const hint = root.querySelector(".ask-hint");
+      Promise.resolve(navigator.clipboard?.writeText(ask.dataset.ask)).then(
+        () => { if (hint) hint.hidden = false; },
+        () => {}
+      );
+    });
+
     // Первый показ: подменяем скелетон реальным содержимым (если экран ещё на месте)
     if (root.querySelector("[data-skeleton]")) {
       const html = await renderContent();
@@ -627,6 +692,7 @@ export default {
       const form = event.target.closest("[data-lead-form]");
       if (!form) return;
       event.preventDefault();
+      const isNotify = form.dataset.kind === "notify";
       const status = form.querySelector(".lead-status");
       const submit = form.querySelector("button[type=submit]");
       const contact = form.elements.contact.value.trim();
@@ -664,6 +730,7 @@ export default {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             initData: getWebApp()?.initData || "",
+            kind: isNotify ? "notify" : "order",
             contact,
             comment: lines.join("\n"),
             product_id: state.productId,
@@ -674,6 +741,16 @@ export default {
         if (res.ok && data.ok) {
           // Подтверждение вместо формы: что ушло и что будет дальше
           const what = state.productId ? state.productTitle : "общий запрос";
+          if (isNotify) {
+            form.insertAdjacentHTML("afterend", `
+            <div class="lead-done" role="status">
+              <strong>${data.existing ? "Запрос уже принят" : "Запрос принят"}</strong>
+              <p class="muted">Когда «${escapeHtml(what)}» появится в наличии, мы сообщим вам.</p>
+              <p class="muted small">Запрос передан менеджеру.</p>
+            </div>`);
+            form.remove();
+            return;
+          }
           form.insertAdjacentHTML("afterend", `
             <div class="lead-done" role="status">
               <strong>Заявка отправлена</strong>

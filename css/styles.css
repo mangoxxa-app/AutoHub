@@ -1387,3 +1387,15 @@ body.theme-light .catalog-screen .link-back[data-back] { background: var(--light
   .sk, .pview, .catalog-screen.fade-in { animation: none !important; }
   .pgal__dots span { transition: none !important; }
 }
+
+/* Товар: запрос «сообщить, когда появится», подсказка вопроса менеджеру, блок «О покупке» */
+.order--notify { margin-top: 10px; }
+.ask-hint { margin: 8px 0 0; font-size: 12px; color: var(--text-muted, #9aa0a8); text-align: center; }
+.trust { margin-top: 18px; padding: 14px; border-radius: var(--radius); border: 1px solid rgba(255, 255, 255, 0.08); background: var(--graphite-1); display: grid; gap: 10px; }
+.trust__title { margin: 0; font-size: 15px; color: var(--text-strong); }
+.trust__steps { margin: 0; padding: 0; list-style: none; counter-reset: trust; display: grid; gap: 8px; }
+.trust__steps li { counter-increment: trust; display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: center; font-size: 13px; }
+.trust__steps li::before { content: counter(trust); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(255, 122, 26, 0.6); color: #ff7a1a; font-size: 12px; font-weight: 600; }
+.trust__row { margin: 0; display: grid; gap: 2px; font-size: 13px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.trust__row strong { color: var(--text-strong); }
+.trust__row span { color: var(--text-muted, #9aa0a8); }

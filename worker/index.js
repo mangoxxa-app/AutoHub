@@ -30,10 +30,13 @@ function validateLead(body) {
   const comment = typeof body.comment === "string" ? body.comment.trim() : "";
   const productId = body.product_id ?? null;
   const productTitle = typeof body.product_title === "string" ? body.product_title.trim().slice(0, 200) : null;
+  // order — заказ товара; notify — «сообщить, когда появится» (только для конкретного товара)
+  const kind = body.kind === "notify" ? "notify" : "order";
   if (contact.length < 3 || contact.length > 100) return { error: "contact" };
   if (comment.length > 500) return { error: "comment" };
   if (productId !== null && (typeof productId !== "string" || !UUID_RE.test(productId))) return { error: "product" };
-  return { value: { contact, comment: comment || null, productId, productTitle: productTitle || null } };
+  if (kind === "notify" && productId === null) return { error: "product" };
+  return { value: { kind, contact, comment: comment || null, productId, productTitle: productTitle || null } };
 }
 
 async function saveLead(env, row) {
@@ -52,10 +55,24 @@ async function saveLead(env, row) {
   return saved;
 }
 
+// Открытый запрос этого клиента на этот товар (чтобы не плодить дубли)
+async function findOpenNotify(env, productId, userId) {
+  const q = `leads?select=id&kind=eq.notify&status=eq.new&product_id=eq.${encodeURIComponent(productId)}&telegram_user_id=eq.${encodeURIComponent(userId)}&limit=1`;
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${q}`, {
+    headers: { apikey: env.SUPABASE_SECRET_KEY, authorization: `Bearer ${env.SUPABASE_SECRET_KEY}` },
+  });
+  if (!res.ok) throw new Error(`supabase ${res.status}`);
+  const rows = await res.json();
+  return rows[0] || null;
+}
+
 async function notifyManager(env, lead, user) {
   const who = user?.username ? `@${user.username}` : (user?.first_name || "клиент");
+  const isNotify = lead.kind === "notify";
   const text =
-    `<b>Новая заявка AUTO HUB</b>\n` +
+    (isNotify
+      ? `<b>Запрос: сообщить о поступлении</b>\nКлиент ждёт, когда товар появится в наличии.\n`
+      : `<b>Новая заявка AUTO HUB</b>\n`) +
     `Товар: ${escapeHtml(lead.product_title_snapshot || "не указан")}\n` +
     `Контакт: ${escapeHtml(lead.contact)}\n` +
     `Клиент: ${escapeHtml(who)}\n` +
@@ -87,7 +104,17 @@ async function handleLead(request, env) {
   const check = validateLead(body);
   if (check.error) return json({ error: `invalid_${check.error}` }, 400);
 
+  if (check.value.kind === "notify" && session.user?.id) {
+    try {
+      const dup = await findOpenNotify(env, check.value.productId, session.user.id);
+      // Повторный запрос не создаём и менеджера не дёргаем: запрос уже принят
+      if (dup) return json({ ok: true, id: dup.id, notified: false, existing: true });
+    } catch {
+      return json({ error: "save_failed" }, 502);
+    }
+  }
   const row = {
+    ...(check.value.kind === "notify" ? { kind: "notify" } : {}),
     telegram_user_id: session.user?.id ?? null,
     product_id: check.value.productId,
     product_title_snapshot: check.value.productTitle,
@@ -106,7 +133,7 @@ async function handleLead(request, env) {
 
   let notified = false;
   try {
-    notified = await notifyManager(env, { ...saved, product_title_snapshot: row.product_title_snapshot }, session.user);
+    notified = await notifyManager(env, { ...saved, kind: check.value.kind, product_title_snapshot: row.product_title_snapshot }, session.user);
   } catch {
     notified = false;
   }

@@ -93,6 +93,46 @@ async function listProducts(env) {
   }));
 }
 
+function escHtml(text) {
+  return String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+async function tgSend(env, chatId, text) {
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML" }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+// Товар появился в наличии: пишем ждущим клиентам. Клиент, которому бот не может написать, остаётся в списке менеджера.
+async function notifyWaitingClients(env, productId, title) {
+  const waiting = await sb(env, `leads?select=id,telegram_user_id,contact&kind=eq.notify&status=eq.new&product_id=eq.${encodeURIComponent(productId)}`, { method: "GET" });
+  if (!waiting?.length) return;
+  const failed = [];
+  let sent = 0;
+  for (const lead of waiting) {
+    const ok = lead.telegram_user_id
+      ? await tgSend(env, lead.telegram_user_id, `<b>${escHtml(title)}</b> появился в наличии. Откройте каталог AUTO HUB, чтобы оформить заказ.`)
+      : false;
+    if (ok) {
+      sent += 1;
+      await sb(env, `leads?id=eq.${lead.id}`, { method: "PATCH", body: JSON.stringify({ status: "done" }), headers: { prefer: "return=minimal" } });
+    } else {
+      failed.push(lead.contact);
+    }
+  }
+  const summary =
+    `<b>${escHtml(title)}</b> в наличии. Ждали уведомления: ${waiting.length}, отправлено: ${sent}.` +
+    (failed.length ? `\nНе удалось отправить, свяжитесь вручную: ${failed.map(escHtml).join(", ")}` : "");
+  await tgSend(env, env.MANAGER_CHAT_ID, summary);
+}
+
 async function updateProduct(env, body) {
   if (!UUID_RE.test(body.id || "")) return { error: "id", status: 400 };
   const fields = {};
@@ -109,7 +149,23 @@ async function updateProduct(env, body) {
   if (bad) return { error: `invalid_${bad}`, status: 400 };
   if (fields.price !== undefined) fields.price_type = "fixed";
   fields.updated_at = new Date().toISOString();
+  // Нужен прежний статус, чтобы понять: товар только что появился в наличии
+  let before = null;
+  if (fields.stock_status === "in_stock") {
+    try {
+      [before] = await sb(env, `products?select=stock_status,title&id=eq.${encodeURIComponent(body.id)}`, { method: "GET" });
+    } catch {
+      before = null;
+    }
+  }
   await sb(env, `products?id=eq.${encodeURIComponent(body.id)}`, { method: "PATCH", body: JSON.stringify(fields), headers: { prefer: "return=minimal" } });
+  if (before && before.stock_status !== "in_stock") {
+    try {
+      await notifyWaitingClients(env, body.id, fields.title ?? before.title);
+    } catch {
+      // Сбой уведомлений не должен ломать сохранение товара
+    }
+  }
   return { ok: true };
 }
 
