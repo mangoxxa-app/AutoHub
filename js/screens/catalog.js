@@ -264,7 +264,7 @@ function gallery(product, images) {
   if (!images.length) {
     return `<div class="pgal"><div class="pgal__track"><span class="pgal__slide pgal__slide--empty" aria-hidden="true"></span></div></div>`;
   }
-  const slides = images.map((img) => `<div class="pgal__slide"><img src="${escapeHtml(productPhotoUrl(img.storage_path))}" alt="${escapeHtml(product.title)}" loading="lazy"></div>`).join("");
+  const slides = images.map((img, i) => `<div class="pgal__slide"><img src="${escapeHtml(productPhotoUrl(img.storage_path))}" alt="${escapeHtml(product.title)}" loading="${i === 0 ? "eager" : "lazy"}"></div>`).join("");
   // Счётчик и точки — только если фото больше одного
   const nav = images.length > 1
     ? `<span class="pgal__count">1 / ${images.length}</span>
@@ -499,6 +499,19 @@ function swapScreen(apply) {
   apply();
 }
 
+// Перед подменой экрана заранее загружаем и декодируем первые фото, чтобы они не появлялись из пустоты.
+// Ждём не дольше 450 мс: медленная сеть не должна задерживать переход.
+async function preloadPhotos(html) {
+  const urls = [...html.matchAll(/<img[^>]+src="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&")).filter((u) => !u.startsWith("data:")).slice(0, 6);
+  if (!urls.length) return;
+  const load = (u) => {
+    const img = new Image();
+    img.src = u;
+    return img.decode ? img.decode().catch(() => {}) : Promise.resolve();
+  };
+  await Promise.race([Promise.all(urls.map(load)), new Promise((r) => setTimeout(r, 450))]);
+}
+
 function openViewer(urls, start) {
   document.querySelector(".pview")?.remove();
   const el = document.createElement("div");
@@ -729,14 +742,13 @@ export default {
         state.series = series.dataset.series || null;
         this.refresh(root, { morph: true });
       } else if (prod) {
+        state.listScroll = window.scrollY;
         state.productId = prod.dataset.product;
-        this.refresh(root, { morph: true, from: prod.querySelector(".p-card__photo"), to: () => root.querySelector(".pgal__slide img") });
+        this.refresh(root, { morph: true });
       } else if (back) {
-        const leftId = state.productId;
-        const leftImg = root.querySelector(".pgal__slide img");
         state.productId = null;
         setBackButton(null);
-        this.refresh(root, { morph: true, from: leftImg, to: () => root.querySelector(`[data-product="${CSS.escape(leftId)}"] .p-card__photo`) });
+        this.refresh(root, { morph: true, scroll: state.listScroll || 0 });
       }
     });
 
@@ -834,7 +846,8 @@ export default {
         console.error(error);
         html = '<p class="muted">Не удалось загрузить каталог. Попробуйте обновить.</p>';
       }
-      swapScreen(() => { root.innerHTML = html; window.scrollTo(0, 0); }, { from: opts.from, to: opts.to });
+      await preloadPhotos(html);
+      swapScreen(() => { root.innerHTML = html; window.scrollTo(0, opts.scroll || 0); });
       return;
     }
     root.innerHTML = '<p class="muted">Загрузка…</p>';
