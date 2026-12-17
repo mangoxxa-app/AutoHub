@@ -1212,8 +1212,7 @@ h2 { font-weight: 700; letter-spacing: -0.01em; }
 .adm-fit__brand > summary { min-height: 40px; display: flex; align-items: center; }
 
 /* Назад к списку всегда под рукой: липкая строка вверху карточки товара */
-.catalog-screen .link-back[data-back] { position: sticky; top: 0; z-index: 20; display: block; width: 100%; box-sizing: border-box; padding: 12px 0; margin: 0 0 6px; background: var(--dark-bg); }
-body.theme-light .catalog-screen .link-back[data-back] { background: var(--light-bg); }
+.catalog-screen .link-back[data-back] { display: inline-block; padding: 10px 0 6px; margin: 0; background: none; }
 
 /* Список товаров в админке: фильтры и группы по категориям */
 .adm-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
