@@ -494,30 +494,9 @@ function skeletonHtml() {
 // Полноэкранный просмотр фото товара: листание пальцем, счётчик, закрытие (кнопка, Esc)
 // Плавная подмена экрана: кроссфейд, а у фото товара — «перелёт» с карточки на страницу и обратно.
 // Работает там, где есть View Transitions (новые iOS/Android WebView); иначе — мгновенная подмена, как раньше.
-function swapScreen(apply, { from = null, to = null } = {}) {
-  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  if (!document.startViewTransition || reduce) {
-    apply();
-    return;
-  }
-  const de = document.documentElement;
-  const names = new Set();
-  const name = (el) => {
-    if (el) {
-      el.style.viewTransitionName = "ppic";
-      names.add(el);
-    }
-  };
-  name(from);
-  de.classList.add("vt");
-  const t = document.startViewTransition(() => {
-    apply();
-    name(typeof to === "function" ? to() : to);
-  });
-  t.finished.catch(() => {}).finally(() => {
-    de.classList.remove("vt");
-    names.forEach((el) => { el.style.viewTransitionName = ""; });
-  });
+// Подмена экрана без View Transitions: на iPhone в Telegram они дают лаги и мерцание
+function swapScreen(apply) {
+  apply();
 }
 
 function openViewer(urls, start) {
