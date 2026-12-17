@@ -1414,3 +1414,67 @@ body.theme-light .catalog-screen .link-back[data-back] { background: var(--light
 .pview__top { position: absolute; top: 0; left: 0; right: 0; z-index: 2; }
 .pview__track { height: 100%; }
 .catalog-screen .order--notify .order__btn { justify-content: center; }
+
+/* ===== Premium Motion UI: только transform и opacity, без постоянных циклов ===== */
+/* Переход экранов: короткий кроссфейд; верхняя панель и меню остаются на месте */
+.topbar { view-transition-name: ah-topbar; }
+.bottom-nav { view-transition-name: ah-nav; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.2s; animation-timing-function: ease; }
+::view-transition-group(ppic) { animation-duration: 0.36s; animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); overflow: clip; border-radius: 14px; }
+::view-transition-old(ppic), ::view-transition-new(ppic) { height: 100%; object-fit: cover; mix-blend-mode: normal; }
+/* Во время перехода собственные появления отключены, чтобы движение не складывалось */
+html.vt .catalog-screen .grid-products, html.vt .catalog-screen .grid-products > .p-card,
+html.vt .catalog-screen .p-card__photo, html.vt .catalog-screen .pgal__slide img, html.vt .catalog-screen.fade-in { animation: none !important; }
+
+/* Каскад карточек каталога: первые восемь появляются друг за другом */
+.catalog-screen .grid-products { animation: none; }
+.catalog-screen .grid-products > .p-card, .fav-screen .grid-products > .p-card { animation: ah-rise 0.34s var(--ease) both; }
+.catalog-screen .grid-products > .p-card:nth-child(n) { animation-delay: 0ms; }
+.catalog-screen .grid-products > .p-card:nth-child(2) { animation-delay: 30ms; }
+.catalog-screen .grid-products > .p-card:nth-child(3) { animation-delay: 60ms; }
+.catalog-screen .grid-products > .p-card:nth-child(4) { animation-delay: 90ms; }
+.catalog-screen .grid-products > .p-card:nth-child(5) { animation-delay: 120ms; }
+.catalog-screen .grid-products > .p-card:nth-child(6) { animation-delay: 150ms; }
+.catalog-screen .grid-products > .p-card:nth-child(7) { animation-delay: 180ms; }
+.catalog-screen .grid-products > .p-card:nth-child(n+8) { animation-delay: 210ms; }
+/* Ввод в поиск и фильтры: быстрое обновление без каскада */
+.catalog-screen .list-results[data-fast] .grid-products > .p-card { animation: ah-fade 0.16s ease both; animation-delay: 0ms; }
+
+/* Кнопки, чипы, избранное: отклик на касание */
+.catalog-screen .btn, .catalog-screen .chip, .catalog-screen .p-card { will-change: auto; transition: transform 0.18s var(--ease), background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease; }
+.catalog-screen .chip--active { transform: scale(1.03); }
+.catalog-screen .chip--active:active { transform: scale(0.97); }
+.catalog-screen .p-card__fav:active svg { transform: scale(0.85); }
+.catalog-screen .p-card__fav svg { transition: transform 0.15s ease, fill 0.2s ease, stroke 0.2s ease; }
+.catalog-screen .order > summary { transition: transform 0.18s var(--ease), opacity 0.2s ease; }
+.catalog-screen .order[open] > .lead-form { animation: ah-rise 0.28s var(--ease) both; }
+
+/* Галерея: счётчик и точки мягко реагируют на листание */
+.catalog-screen .pgal__count { transition: opacity 0.2s ease; }
+.catalog-screen .pgal__slide img { transition: transform 0.4s var(--ease); }
+
+/* Просмотр фото: появление и жест «потянуть вниз» */
+@keyframes pview-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pview-img-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+.pview { animation: pview-in 0.2s ease both; }
+.pview__track { touch-action: pan-x; animation: pview-img-in 0.26s var(--ease) backwards; will-change: transform; }
+
+/* Успех заявки: галочка рисуется один раз */
+.lead-done__ok { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid rgba(255, 122, 26, 0.7); animation: ah-pop 0.4s var(--ease) both; }
+.lead-done__ok svg { width: 20px; height: 20px; fill: none; stroke: #ff7a1a; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.lead-done__ok path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: ah-draw 0.4s 0.15s ease forwards; }
+@keyframes ah-draw { to { stroke-dashoffset: 0; } }
+.ask-hint:not([hidden]) { animation: ah-rise 0.25s ease both; }
+
+/* Нижнее меню: отметка вкладки мягко появляется */
+.bottom-nav a.active::after { animation: ah-fade 0.25s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .pview, .pview__track, .lead-done__ok, .lead-done__ok path, .ask-hint, .bottom-nav a.active::after { animation: none !important; }
+  .lead-done__ok path { stroke-dashoffset: 0; }
+  .catalog-screen .chip--active { transform: none; }
+}
+/* «Назад к списку» — обычная строка, не липкая (не перекрывает фото) */
+.catalog-screen .link-back[data-back] { position: static; background: none; padding: 10px 0 6px; margin: 0; width: auto; display: inline-block; }
+body.theme-light .catalog-screen .link-back[data-back] { background: none; }

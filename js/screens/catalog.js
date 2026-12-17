@@ -436,7 +436,10 @@ async function listView(categories) {
 // Обновляем только результаты и кнопку «Сбросить», поле поиска не трогаем (фокус сохраняется)
 function updateResults(root) {
   const box = root.querySelector(".list-results");
-  if (box) box.innerHTML = productGrid(applyFilters(listCache));
+  if (box) {
+    box.dataset.fast = "1";
+    box.innerHTML = productGrid(applyFilters(listCache));
+  }
   const chips = root.querySelector("[data-chips]");
   if (chips) chips.innerHTML = activeChipsHtml();
   const row = root.querySelector(".toolbar__row");
@@ -489,6 +492,34 @@ function skeletonHtml() {
 }
 
 // Полноэкранный просмотр фото товара: листание пальцем, счётчик, закрытие (кнопка, Esc)
+// Плавная подмена экрана: кроссфейд, а у фото товара — «перелёт» с карточки на страницу и обратно.
+// Работает там, где есть View Transitions (новые iOS/Android WebView); иначе — мгновенная подмена, как раньше.
+function swapScreen(apply, { from = null, to = null } = {}) {
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (!document.startViewTransition || reduce) {
+    apply();
+    return;
+  }
+  const de = document.documentElement;
+  const names = new Set();
+  const name = (el) => {
+    if (el) {
+      el.style.viewTransitionName = "ppic";
+      names.add(el);
+    }
+  };
+  name(from);
+  de.classList.add("vt");
+  const t = document.startViewTransition(() => {
+    apply();
+    name(typeof to === "function" ? to() : to);
+  });
+  t.finished.catch(() => {}).finally(() => {
+    de.classList.remove("vt");
+    names.forEach((el) => { el.style.viewTransitionName = ""; });
+  });
+}
+
 function openViewer(urls, start) {
   document.querySelector(".pview")?.remove();
   const el = document.createElement("div");
@@ -514,6 +545,43 @@ function openViewer(urls, start) {
   };
   track.addEventListener("scroll", update, { passive: true });
   el.querySelector(".pview__close").addEventListener("click", close);
+  // Потянуть фото вниз — закрыть: двигаем только transform и прозрачность
+  let drag = null;
+  el.addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".pview__close")) return;
+    drag = { x: e.clientX, y: e.clientY, axis: null, dy: 0 };
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.axis && Math.hypot(dx, dy) > 8) drag.axis = Math.abs(dy) > Math.abs(dx) * 1.2 ? "y" : "x";
+    if (drag.axis !== "y") return;
+    drag.dy = Math.max(dy, 0);
+    track.style.transition = "none";
+    track.style.transform = `translateY(${drag.dy}px)`;
+    el.style.backgroundColor = `rgba(0, 0, 0, ${Math.max(1 - drag.dy / 400, 0.3)})`;
+  });
+  const endDrag = () => {
+    if (!drag) return;
+    const { axis, dy } = drag;
+    drag = null;
+    if (axis !== "y") return;
+    if (dy > 110) {
+      track.style.transition = "transform 0.18s ease-out, opacity 0.18s ease-out";
+      track.style.transform = "translateY(60vh)";
+      track.style.opacity = "0";
+      el.style.transition = "background-color 0.18s ease-out";
+      el.style.backgroundColor = "rgba(0, 0, 0, 0)";
+      setTimeout(close, 180);
+    } else {
+      track.style.transition = "transform 0.22s var(--ease, ease-out)";
+      track.style.transform = "";
+      el.style.backgroundColor = "";
+    }
+  };
+  el.addEventListener("pointerup", endDrag);
+  el.addEventListener("pointercancel", endDrag);
   document.addEventListener("keydown", onKey);
   document.body.append(el);
   document.body.style.overflow = "hidden";
@@ -617,7 +685,7 @@ export default {
         if (key === "query") state.query = "";
         if (key === "mycar") state.myCarOnly = false;
         if (key === "instock") state.inStock = false;
-        this.refresh(root);
+        this.refresh(root, { morph: true });
         return;
       }
       if (event.target.closest("[data-mycar]")) {
@@ -643,13 +711,13 @@ export default {
         state.myCarOnly = false;
         state.brand = null;
         state.series = null;
-        this.refresh(root);
+        this.refresh(root, { morph: true });
         return;
       }
       const curBtn = event.target.closest("[data-currency]");
       if (curBtn) {
         setCurrency(curBtn.dataset.currency);
-        this.refresh(root);
+        this.refresh(root, { morph: true });
         return;
       }
       const cat = event.target.closest("[data-cat]");
@@ -673,21 +741,23 @@ export default {
         state.categoryId = cat.dataset.cat || null;
         state.brand = null;
         state.series = null;
-        this.refresh(root);
+        this.refresh(root, { morph: true });
       } else if (brand) {
         state.brand = brand.dataset.brand || null;
         state.series = null;
-        this.refresh(root);
+        this.refresh(root, { morph: true });
       } else if (series) {
         state.series = series.dataset.series || null;
-        this.refresh(root);
+        this.refresh(root, { morph: true });
       } else if (prod) {
         state.productId = prod.dataset.product;
-        this.refresh(root);
+        this.refresh(root, { morph: true, from: prod.querySelector(".p-card__photo"), to: () => root.querySelector(".pgal__slide img") });
       } else if (back) {
+        const leftId = state.productId;
+        const leftImg = root.querySelector(".pgal__slide img");
         state.productId = null;
         setBackButton(null);
-        this.refresh(root);
+        this.refresh(root, { morph: true, from: leftImg, to: () => root.querySelector(`[data-product="${CSS.escape(leftId)}"] .p-card__photo`) });
       }
     });
 
@@ -748,6 +818,7 @@ export default {
           if (isNotify) {
             form.insertAdjacentHTML("afterend", `
             <div class="lead-done" role="status">
+              <span class="lead-done__ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
               <strong>${data.existing ? "Запрос уже принят" : "Запрос принят"}</strong>
               <p class="muted">Когда «${escapeHtml(what)}» появится в наличии, мы сообщим вам.</p>
               <p class="muted small">Запрос передан менеджеру.</p>
@@ -757,6 +828,7 @@ export default {
           }
           form.insertAdjacentHTML("afterend", `
             <div class="lead-done" role="status">
+              <span class="lead-done__ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
               <strong>Заявка отправлена</strong>
               <p class="muted">${escapeHtml(what)}. Менеджер свяжется с вами в Telegram, чтобы уточнить наличие и детали.</p>
               <p class="muted small">Заказ считается согласованным только после подтверждения менеджером.</p>
@@ -774,7 +846,18 @@ export default {
     });
   },
 
-  async refresh(root) {
+  async refresh(root, opts = {}) {
+    if (opts.morph) {
+      let html;
+      try {
+        html = await this.render();
+      } catch (error) {
+        console.error(error);
+        html = '<p class="muted">Не удалось загрузить каталог. Попробуйте обновить.</p>';
+      }
+      swapScreen(() => { root.innerHTML = html; window.scrollTo(0, 0); }, { from: opts.from, to: opts.to });
+      return;
+    }
     root.innerHTML = '<p class="muted">Загрузка…</p>';
     try {
       root.innerHTML = await this.render();
