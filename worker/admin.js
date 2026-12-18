@@ -261,7 +261,8 @@ async function uploadPhoto(env, formData) {
   const storagePath = `${product.sku}/${Date.now()}.${ext}`;
   const up = await fetch(`${SUPABASE_URL}/storage/v1/object/${PHOTO_BUCKET}/${storagePath}`, {
     method: "POST",
-    headers: sbHeaders(env, { "content-type": file.type }),
+    // Имя файла уникально (артикул + время), поэтому фото можно кэшировать надолго
+    headers: sbHeaders(env, { "content-type": file.type, "cache-control": "max-age=31536000" }),
     body: await file.arrayBuffer(),
   });
   if (!up.ok) return { error: "save_failed", status: 502 };

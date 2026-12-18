@@ -9,6 +9,7 @@ import {
   getProductImages,
   getSpecDefinitions,
   productPhotoUrl,
+  thumbUrl,
 } from "../data/repository.js";
 import { escapeHtml } from "../core/dom.js";
 import { setBackButton } from "../core/telegram.js";
@@ -182,7 +183,7 @@ const FIT_BADGE = `<span class="fit-badge">Подходит для вашего 
 
 export function productCard(p, { car = null } = {}) {
   const photo = p.image
-    ? `<img class="p-card__photo" src="${escapeHtml(productPhotoUrl(p.image))}" alt="" loading="lazy" decoding="async">`
+    ? `<img class="p-card__photo" src="${escapeHtml(thumbUrl(p.image))}" data-full="${escapeHtml(productPhotoUrl(p.image))}" alt="" loading="lazy" decoding="async">`
     : `<span class="p-card__photo p-card__photo--empty" aria-hidden="true"></span>`;
   const brand = `<small class="p-card__brand">${p.brands?.length ? escapeHtml(p.brands.join(" · ")) : "&nbsp;"}</small>`;
   const metaText = p.series?.length ? `Кузов: ${p.series.join(", ")}` : p.models?.length ? `Модели: ${p.models.join(", ")}` : "";

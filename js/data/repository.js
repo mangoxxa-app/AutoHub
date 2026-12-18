@@ -216,6 +216,27 @@ export function productPhotoUrl(storagePath) {
   return `${SUPABASE_URL}/storage/v1/object/public/product-photos/${storagePath}`;
 }
 
+// Уменьшенное превью для карточек списка (экономит трафик: оригинал в среднем 240 КБ, превью — в разы меньше).
+// Если у проекта не включено преобразование картинок Supabase, первая же ошибка отключает превью до конца сессии,
+// и дальше грузятся оригиналы, как раньше.
+const NORENDER_KEY = "ah:norender";
+function thumbsOff() {
+  try { return sessionStorage.getItem(NORENDER_KEY) === "1"; } catch { return false; }
+}
+export function thumbUrl(storagePath, width = 520) {
+  const full = productPhotoUrl(storagePath);
+  if (!full.startsWith(`${SUPABASE_URL}/storage/v1/object/public/`) || thumbsOff()) return full;
+  return `${full.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/")}?width=${width}&quality=75`;
+}
+if (typeof document !== "undefined") {
+  document.addEventListener("error", (event) => {
+    const img = event.target;
+    if (img?.tagName !== "IMG" || !img.dataset.full || img.src === img.dataset.full) return;
+    try { sessionStorage.setItem(NORENDER_KEY, "1"); } catch { /* хранилище недоступно */ }
+    img.src = img.dataset.full;
+  }, true);
+}
+
 // Кузов по названию модели: «E90» → «E», «F10» → «F», «7 серия» → «Другие».
 export function seriesOf(modelName) {
   const m = /^([EFGU])\d/i.exec(String(modelName ?? ""));
